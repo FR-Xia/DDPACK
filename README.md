@@ -90,7 +90,7 @@ implementations; they do not establish general language or solver superiority.
 | `cpp/` | Native library, headers, examples, tests and reference data |
 | `experiments/` | Current measured evidence and analysis scripts |
 | `docs/` | Validation, numerical contracts, limitations and source licenses |
-| `DDPACK_Manual/` | [Chinese manual](DDPACK_Manual/DDPACK_Manual.pdf) and LaTeX source |
+| `DDPACK_Manual/` | [Chinese user manual and its LaTeX source](manual.md) |
 
 See [README.rst](README.rst) for the extended reference. Build trees and local
 execution artifacts are excluded from the source release.
