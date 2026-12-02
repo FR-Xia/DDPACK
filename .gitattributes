@@ -4,6 +4,7 @@
 *.m -text
 *.cpp -text
 *.hpp -text
+*.hpp.in -text
 *.py -text
 *.cmake -text
 *.cmake.in -text
