@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - name: Check required files and private paths
         shell: bash
         run: |
@@ -27,7 +29,9 @@ jobs:
           ! grep -RInE '[A-Za-z]:\\Users\\|/home/[^/]+/|/Users/[^/]+' \
             matlab/src matlab/examples matlab/tests matlab/benchmarks matlab/tools
       - name: Verify published derivative evidence and source bindings
-        run: python3 experiments/check_derivative_evidence.py
+        run: python3 experiments/check_derivative_evidence.py --source-ref v1.1.0
+      - name: Verify the SoftwareX snapshot derivative evidence
+        run: python3 experiments/check_derivative_evidence.py --results experiments/standard_case_results/derivatives
 
   matlab-tests:
     runs-on: ubuntu-22.04

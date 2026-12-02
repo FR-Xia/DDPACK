@@ -11,17 +11,8 @@ end
 mkdir(outputDir);
 names = {'vibration','planar','terminal_defect','obstacle_2d','obstacle_3d', ...
     'reactor','pendulum','thermal','storage'};
-files = {'examples/basic/example_free_time_pddp_vibration_regulation.m', ...
-    'examples/trajectory/example_planar_point_mass_trajectory.m', ...
-    'examples/trajectory/example_terminal_defect_trajectory.m', ...
-    'examples/trajectory/example_geometric_safety_pddp_2d_obstacle_avoidance.m', ...
-    'examples/trajectory/example_geometric_safety_pddp_3d_obstacle_avoidance.m', ...
-    'examples/cross_domain/example_penalty_free_time_reactor_regulation.m', ...
-    'examples/cross_domain/example_waypoint_pddp_pendulum.m', ...
-    'examples/dynamic_optimization/thermal_regulation/example_thermal_regulation.m', ...
-    'examples/dynamic_optimization/energy_storage_management/example_energy_storage_management.m'};
 for index = 1:numel(names)
-    [problem, options] = caseDefinition(fullfile(repoRoot, 'matlab', files{index}));
+    [problem, options] = comparison_case(names{index});
     target = fullfile(outputDir, names{index}); mkdir(target);
     if strcmp(names{index}, 'vibration')
         state = rng;
@@ -86,16 +77,4 @@ for k = 1:numel(sourceFiles)
 end
 writetable(array2table(hashes, 'VariableNames', {'file','sha256'}), ...
     fullfile(outputDir, 'MATLAB_SOURCE_SHA256.csv'));
-end
-
-function [problem, options] = caseDefinition(source)
-text = fileread(source);
-lines = splitlines(string(text));
-lines(1) = "";
-lines(startsWith(strtrim(lines), "settings = ddpack.exampleSettings")) = "";
-text = char(join(lines, newline));
-stop = strfind(text, 'solverLog =');
-text = text(1:stop(1)-1);
-settings = struct('QuickMode', false); %#ok<NASGU>
-eval(text);
 end

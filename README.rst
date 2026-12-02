@@ -48,7 +48,7 @@ Validation and interpretation
 ``objective`` describes the actual returned trajectory, independently of the
 iteration histories. All-node constraints and complete dynamics diagnostics
 participate in acceptance. A finite feasible result is not automatically a
-convergence report. The pendulum and thermal examples demonstrate discrete
+convergence report. The thermal example demonstrates discrete
 solutions; their full continuous-model replay endpoints may exceed tolerances.
 
 The Chinese technical/user manual is ``DDPACK_Manual/DDPACK_Manual.pdf``.

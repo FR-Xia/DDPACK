@@ -21,13 +21,28 @@ void close(const ddpack::Matrix& value,const ddpack::Matrix& expected,const std:
 }
 int DDPACK_CLI_MAIN(int argc,ddpack::cli::argument_char** argv) {
     try {
-        if(argc!=2) throw std::runtime_error("Reference directory required");
+        if(argc<2 || argc>3) throw std::runtime_error("Reference directory required");
         const auto args=ddpack::cli::arguments(argc,argv);
         const auto root=std::filesystem::u8path(args[1]);
+        const bool archived=argc==3 && args[2]=="--release-reference";
+        const bool standard_final=argc==3 && args[2]=="--standard-final";
+        if(argc==3 && !archived && !standard_final) throw std::runtime_error("Unknown reference mode");
         bool pass=true;
         for(const auto& name:ddpack::examples::names()) {
           try {
-            auto c=ddpack::examples::make(name); auto path=root/name;
+            auto c=archived?ddpack::examples::make_release_reference(name):ddpack::examples::make(name);
+            auto path=root/name;
+            if(standard_final) {
+                auto s=ddpack::solve(c.problem,c.options);
+                const auto controls=read(path/"controls.csv");
+                close(s.states,read(path/"states.csv"),name+" states");
+                close(s.controls.leftCols(s.controls.cols()-1),controls.leftCols(controls.cols()-1),name+" active controls");
+                close(s.time.transpose(),read(path/"time.csv"),name+" time");
+                if(!s.metrics.success || s.metrics.status!="converged")
+                    throw std::runtime_error(name+" standard case failed numerical assessment");
+                std::cout<<name<<" standard trajectory MATCH\n";
+                continue;
+            }
             if(name=="vibration") c.problem.initial_controls=read(path/"initial_controls.csv");
             auto first_case=c; first_case.options.max_iterations=1; first_case.problem.projection_max_iterations=0; first_case.problem.geometric_refinement_iterations=0;
             auto first=ddpack::solve(first_case.problem,first_case.options);

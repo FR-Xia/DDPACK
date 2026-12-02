@@ -21,8 +21,4 @@ text = char(join(lines, newline)); stop = strfind(text, 'solverLog =');
 text = text(1:stop(1)-1);
 settings = struct('QuickMode', false); %#ok<NASGU>
 eval(text);
-if strcmp(name, 'pendulum')
-    problem.terminal_error_function = @(state,target) norm([ ...
-        mod(state(1)-target(1)+pi,2*pi)-pi; state(2)-target(2)]);
-end
 end

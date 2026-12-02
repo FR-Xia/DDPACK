@@ -1,0 +1,168 @@
+{
+  "case": {
+    "id": "radius-40cm-margin-18cm",
+    "radius": 0.4,
+    "safety_margin": 0,
+    "enforcement_margin": 0.18
+  },
+  "algorithm": "geometric_safety_pddp_3d",
+  "alpha": 0.2,
+  "iteration_limit": 80,
+  "initial_time": 6,
+  "input_dt": 0.1,
+  "initial_state": [
+    0,
+    0,
+    0,
+    1,
+    0.2,
+    0.4
+  ],
+  "target_state": [
+    5,
+    2,
+    1,
+    1,
+    0.2,
+    0.4
+  ],
+  "input_bounds": [
+    1.5,
+    1.5
+  ],
+  "terminal_tolerance": 0.005,
+  "Q_f": [
+    [
+      1000,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1000,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1000,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      20,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      100,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      100
+    ]
+  ],
+  "Q_s": [
+    [
+      0.05,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0.05,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0.05,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0.01,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0.05,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.05
+    ]
+  ],
+  "R": [
+    [
+      0.2,
+      0
+    ],
+    [
+      0,
+      0.2
+    ]
+  ],
+  "obstacle_center": [
+    2.4,
+    1,
+    0.5
+  ],
+  "obstacle_radius": 0.4,
+  "safety_margin": 0,
+  "enforcement_margin": 0.18,
+  "time_bounds": [
+    5.5,
+    7
+  ],
+  "seed": 24,
+  "euler_nodes": 60,
+  "constraint_tolerance": 1E-8,
+  "rk4_tolerance": 0.02,
+  "refinement_iterations": 120,
+  "refinement_knots": 12,
+  "control_rate_weight": 0.02,
+  "epsilon": 0.2,
+  "rho": 0.05,
+  "update_epsilon": 0.95,
+  "safety_gain": 0.2,
+  "projection_iterations": 30
+}

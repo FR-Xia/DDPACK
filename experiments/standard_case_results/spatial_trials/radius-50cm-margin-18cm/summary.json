@@ -1,0 +1,32 @@
+{
+  "id": "radius-50cm-margin-18cm",
+  "status": "converged",
+  "accepted": true,
+  "elapsed_s": 2.6842393,
+  "terminal_tolerance": 0.005,
+  "termination": "geometric_refinement_feasible",
+  "objective": 1.4703242706185249,
+  "initial_objective": 8596.5560158768567,
+  "discrete_error": 1.0915763628782108E-6,
+  "control_violation": 0,
+  "peak_input": [
+    0.35150982727580565,
+    0.066799925303837562
+  ],
+  "returned_time": 5.5754124908627292,
+  "intervals": 59,
+  "time_step": 0.094498516794284448,
+  "iterations": 7,
+  "euler_residual": 8.8817841970012523E-16,
+  "rk4_discrepancy": 0.0014661816451320142,
+  "hold_replay_pass": true,
+  "independent_sampled_distance_m": 0.0082509936915147186,
+  "closest_time": 2.6769657960630635,
+  "replay_error": 0.00018976050538152488,
+  "node_distance_m": 0.0056677733826053789,
+  "segment_distance_m": 0.0049982503128058742,
+  "analytic_sampled_distance_m": 0.0082509936915150517,
+  "distance_lower_bound_m": 0.0075127232619739441,
+  "analytic_replay_error": 0.00018976050538071042,
+  "straight_distance_m": -0.45917517095361371
+}

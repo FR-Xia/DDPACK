@@ -1,22 +1,23 @@
 function result = example_waypoint_pddp_pendulum(varargin)
-%EXAMPLE_WAYPOINT_PDDP_PENDULUM Swing an inverted pendulum to upright balance.
+%EXAMPLE_WAYPOINT_PDDP_PENDULUM Brake a pendulum at its downward equilibrium.
 settings = ddpack.exampleSettings(mfilename, varargin{:});
 rng(13, 'twister');
 problem = struct();
-problem.name = 'inverted_pendulum_swingup';
-problem.x0 = [pi; 0];
-problem.xf = [0; 0];
-problem.tf = 5;
-problem.dt = 0.05;
-problem.dynamics = InvertedPendulumDynamics(1, 1, 9.81, 0.1);
-problem.cost = InvertedPendulumCost(diag([100, 10]), diag([1, 0.1]), 0.1, problem.xf);
+problem.name = 'pendulum_braking';
+problem.x0 = [pi/2; 0];
+problem.xf = [pi; 0];
+problem.tf = 8;
+problem.dt = problem.tf/(1599+1.125);
+problem.dynamics = InvertedPendulumDynamics(1, 1, 9.81, 1);
+problem.cost = InvertedPendulumCost(diag([500, 100]), diag([3, 0.5]), 0.12, problem.xf);
 problem.u_max = 10;
 problem.freetime = false;
 problem.montecarlo = 0;
 problem.terminal_tolerance = 1e-2;
 problem.constraint_tolerance = 1e-8;
-problem.terminal_error_function = @periodicTerminalError;
-options = ddpack.Options('Algorithm', 'waypoint_pddp', 'MaxIterations', 120, ...
+problem.terminal_error_function = @(state,target) norm([ ...
+    mod(state(1)-target(1)+pi,2*pi)-pi; state(2)-target(2)]);
+options = ddpack.Options('Algorithm', 'waypoint_pddp', 'MaxIterations', 100, ...
     'Alpha', 0.4, 'QuickMode', settings.QuickMode);
 solverLog = evalc('solution = ddpack.solve(problem, options);');
 assert(solution.success, solution.message);
@@ -30,9 +31,4 @@ config = struct('example', mfilename, 'algorithm', options.Algorithm, ...
 ddpack.writeExampleArtifacts(settings.OutputDir, solution, config, solverLog, figureHandle);
 result = struct('name', mfilename, 'solution', solution, 'output_dir', settings.OutputDir);
 if ~settings.Visible, close(figureHandle); end
-end
-
-function value = periodicTerminalError(state, target)
-angleError = mod(state(1) - target(1) + pi, 2*pi) - pi;
-value = norm([angleError; state(2) - target(2)]);
 end

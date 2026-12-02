@@ -6,7 +6,7 @@ problems. Six package-specific DDP/PDDP implementation variants share documented
 model and result contracts, deterministic examples and independent diagnostics.
 
 **Version:** 1.1.0 | **License:** BSD-3-Clause |
-[Release](https://github.com/FR-Xia/DDPACK/releases/tag/v1.1.0) |
+[Original tagged release](https://github.com/FR-Xia/DDPACK/releases/tag/v1.1.0) |
 [Issues](https://github.com/FR-Xia/DDPACK/issues)
 
 ## Install and run MATLAB
@@ -63,9 +63,9 @@ independent local RK4 defects. Supported geometric models additionally enforce
 analytic held-control replay endpoints and conservative clearance bounds.
 
 **Continuous-model limitation:** successful discrete acceptance and finite local
-RK4 defects do not certify a complete continuous-model rollout. Nominal pendulum
-and thermal continuous replays can exceed endpoint tolerances. Replay and refine
-before using those trajectories where continuous endpoints are required. No
+RK4 defects do not certify a complete continuous-model rollout. The thermal regulation example exceeds its terminal tolerance in full
+continuous propagation. The pendulum braking example meets its terminal
+tolerance under continuous propagation at the documented time discretization. No
 global optimality, arbitrary-initialization robustness or real-time guarantee is
 claimed.
 
@@ -73,7 +73,13 @@ claimed.
 
 Nine formal examples cover vibration, pendulum, reactor, thermal regulation,
 storage, planar transfer, terminal-defect transfer and planar/spatial avoidance.
-The software includes MATLAB tests, CTest, frozen cross-language references,
+The three detailed SoftwareX examples are the standard pendulum braking case,
+weakly damped oscillator and spatial obstacle avoidance case. The original
+pendulum example command and native case ID remain available and run the braking
+configuration. See [the worked-example guide](manual.md) for the configurations
+and commands.
+
+The software includes MATLAB tests, CTest, archived cross-language references,
 matched derivative probes and source hashes. The verification scope and
 reproduction commands are in [docs/VALIDATION.rst](docs/VALIDATION.rst).
 

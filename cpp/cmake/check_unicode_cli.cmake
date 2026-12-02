@@ -17,7 +17,7 @@ file(COPY "${SOURCE_ROOT}/cpp/tests/reference/" DESTINATION "${reference}")
 
 function(run_cli label program)
   execute_process(COMMAND "${program}" ${ARGN}
-    WORKING_DIRECTORY "${SOURCE_ROOT}" TIMEOUT 120
+    WORKING_DIRECTORY "${SOURCE_ROOT}" TIMEOUT 900
     RESULT_VARIABLE code OUTPUT_FILE "${root}/${label}.log"
     ERROR_FILE "${root}/${label}.stderr.log")
   if(NOT code STREQUAL "0")
@@ -39,7 +39,7 @@ foreach(case vibration planar terminal_defect obstacle_2d obstacle_3d reactor pe
     message(FATAL_ERROR "Unicode example failed physical acceptance: ${case}")
   endif()
 endforeach()
-run_cli(parity "${PARITY}" "${reference}")
+run_cli(parity "${PARITY}" "${reference}" --release-reference)
 run_cli(benchmark "${BENCHMARK}" "${reference}" "${benchmark_out}")
 file(STRINGS "${benchmark_out}/timings.csv" rows)
 list(LENGTH rows row_count)

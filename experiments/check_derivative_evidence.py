@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 import shutil
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = {'vibration', 'planar', 'terminal_defect', 'obstacle_2d', 'obstacle_3d',
@@ -69,7 +70,10 @@ def audit_pair(matlab, cpp):
     return counts
 
 
-def source_digest(file):
+def source_digest(file, source_ref=None):
+    if source_ref is not None:
+        contents = subprocess.check_output(["git", "-C", str(ROOT), "show", f"{source_ref}:{file}"])
+        return hashlib.sha256(contents).hexdigest()
     path = (ROOT / file).resolve()
     assert path.is_relative_to(ROOT) and path.is_file(), ('source path', file)
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -78,6 +82,7 @@ def source_digest(file):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--results', type=Path, default=ROOT/'experiments/derivative_results')
+    parser.add_argument('--source-ref', help='Verify an archived result against its Git tag or commit')
     parser.add_argument('--matlab', type=Path)
     parser.add_argument('--cpp', type=Path)
     parser.add_argument('--output', type=Path)
@@ -86,13 +91,17 @@ def main():
         assert all(value is not None for value in [args.matlab, args.cpp, args.output]), 'Supply all three packaging arguments'
         assert not args.output.exists(), 'Choose a fresh output directory'
         audit_pair(args.matlab, args.cpp)
-        # Bind current sources only after validating the supplied raw reports.
-        # Re-run both audit programs before packaging after source changes.
-        sources = read_csv(ROOT/'docs/source_licenses/source_license_audit.csv')
-        files = {r['file']: r['sha256'] for r in sources}
-        files['.github/workflows/ci.yml'] = source_digest('.github/workflows/ci.yml')
-        for file, digest in files.items():
-            assert source_digest(file) == digest, ('Stale source inventory', file)
+        assert args.source_ref is None, "New audit evidence binds the current working tree"
+        evidence_paths = ('matlab/src', 'matlab/examples', 'matlab/tools', 'cpp/src',
+                          'cpp/include', 'cpp/examples', 'cpp/tests/test_derivatives.cpp')
+        sources = []
+        for entry in evidence_paths:
+            path = ROOT/entry
+            paths = [path] if path.is_file() else path.rglob('*')
+            sources.extend(p.relative_to(ROOT).as_posix() for p in paths
+                           if p.is_file() and p.suffix in {'.m', '.hpp', '.cpp', '.in'})
+        sources += ['CMakeLists.txt', 'experiments/standard_cases/vibration_initial_controls.csv']
+        files = {file: source_digest(file) for file in sources}
         args.output.mkdir(parents=True)
         for language, directory, filenames in [
             ('matlab', args.matlab, ['summary.json', 'derivative_checks.csv', 'reports.json']),
@@ -110,7 +119,7 @@ def main():
     sources = read_csv(args.results/'source_sha256.csv')
     assert sources and len({r['file'] for r in sources}) == len(sources)
     for row in sources:
-        assert source_digest(row['file']) == row['sha256'], ('Stale derivative evidence', row['file'])
+        assert source_digest(row['file'], args.source_ref) == row['sha256'], ('Stale derivative evidence', row['file'])
     print(f"Derivative evidence PASS: {counts['matlab']} MATLAB checks, {counts['cpp']} C++ checks, "
           f"81 matched probes per language, {len(sources)} source files.")
 

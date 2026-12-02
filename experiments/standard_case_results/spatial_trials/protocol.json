@@ -1,0 +1,62 @@
+{
+  "release": "1.1.0",
+  "commit": "0629d1d69895597000ffce61ef00c70f182b8d27",
+  "control_violation_limit": 1E-8,
+  "flight": {
+    "target_position": [
+      5,
+      2,
+      1
+    ],
+    "straight_transfer_time": 5.4772255750516612,
+    "time_bounds": [
+      5.5,
+      7
+    ],
+    "step_setting": 0.1,
+    "angular_rate_limit": 1.5,
+    "terminal_tolerance": 0.005,
+    "rk4_tolerance": 0.02,
+    "integration_agreement_limit": 1E-6,
+    "seed": 24,
+    "refinement_iterations": 120,
+    "selection": "Largest positive conservative distance among cases passing convergence, objective, analytic and independent endpoint, input, Euler, node, segment and integrator-agreement checks.",
+    "cases": [
+      {
+        "id": "radius-40cm-margin-16cm",
+        "radius": 0.4,
+        "safety_margin": 0,
+        "enforcement_margin": 0.16
+      },
+      {
+        "id": "radius-50cm-margin-16cm",
+        "radius": 0.5,
+        "safety_margin": 0,
+        "enforcement_margin": 0.16
+      },
+      {
+        "id": "radius-40cm-margin-18cm",
+        "radius": 0.4,
+        "safety_margin": 0,
+        "enforcement_margin": 0.18
+      },
+      {
+        "id": "radius-50cm-margin-18cm",
+        "radius": 0.5,
+        "safety_margin": 0,
+        "enforcement_margin": 0.18
+      }
+    ],
+    "speed": 1,
+    "angles": [
+      0.2,
+      0.4
+    ],
+    "initial_time": 6,
+    "center": [
+      2.4,
+      1,
+      0.5
+    ]
+  }
+}

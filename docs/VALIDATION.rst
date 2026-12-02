@@ -1,8 +1,11 @@
 Release verification
 ====================
 
-Machine-readable release results are in ``validation_summary.json``. Formal
-scope comprises six maintained variants and nine deterministic examples.
+The tagged v1.1.0 verification is archived in ``validation_summary.json`` and
+``experiments/results``. The SoftwareX snapshot updates three of the nine
+standard examples. The original fixtures in ``cpp/tests/reference`` still
+exercise the tagged configurations. See ``experiments/README.rst`` for
+re-creating the current paired results and derivative evidence.
 
 In MATLAB R2023b from the package root::
 
@@ -17,11 +20,13 @@ parity, source integrity, actual-merit decisions, numerical safeguards,
 derivative counterexamples and Unicode paths. Build an installed-library
 consumer with ``cpp/tests/consumer`` to check installation.
 
-Both derivative audits cover 81 matched probes per language. The Python evidence
-verifier checks every record and source binding. Paired raw records, parameters,
-timings and source inventories are in ``experiments/results``. Follow
-``experiments/README.rst`` to rerun or regenerate tables.
+The submission snapshot passed 100 MATLAB tests and nine CTest tests on Windows.
+Each derivative audit used 81 matched probes (1,755 checks in MATLAB and 1,314
+in C++). The paired numerical and timing results are in
+``experiments/standard_case_results``, along with the test summary and current
+source hashes. Follow ``experiments/README.rst`` to reproduce the measurements.
 
 Passing regression tests do not establish arbitrary-grid or initialization
 robustness, global convergence, continuous endpoints for every model, or safety
-certification. Full continuous pendulum/thermal endpoints can exceed tolerances.
+certification. The thermal endpoint can exceed its tolerance after continuous
+propagation. The tested pendulum braking case meets its endpoint tolerance.

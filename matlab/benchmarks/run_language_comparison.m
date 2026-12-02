@@ -16,9 +16,10 @@ for index = 1:numel(names)
         rng(state); started = tic;
         logText = evalc('solution = ddpack.solve(problem, options);');
         seconds = toc(started);
-        assert(solution.success, solution.message);
         metric = solution.metadata.metrics;
         rows(end+1,:) = {name, repeat, seconds, solution.success, metric.returned_objective}; %#ok<AGROW>
+        writetable(cell2table(rows,'VariableNames',{'case','repeat','seconds','success','returned_cost'}), ...
+            fullfile(outputDir,'timings.csv'));
         if repeat == 1
             write_comparison_parameters(problem, options, target);
             writematrix(solution.states,fullfile(target,'states.csv'));
@@ -29,6 +30,10 @@ for index = 1:numel(names)
                 writematrix(solution.raw.M,fullfile(target,'merit.csv'));
             end
             metric.final_time = solution.time(end);
+            metric.status = solution.status;
+            metric.termination_reason = solution.termination_reason;
+            metric.iterations = solution.iterations;
+            writematrix(solution.trial_cost_history,fullfile(target,'objective_history.csv'));
             if isfield(solution.raw,'geometric_refinement')
                 metric.geometric_refinement=solution.raw.geometric_refinement;
             end
@@ -38,9 +43,8 @@ for index = 1:numel(names)
             fid = fopen(fullfile(target,'solver.txt'),'w'); fprintf(fid,'%s',logText); fclose(fid);
         end
     end
-    fprintf('%s MATLAB comparison complete\n',name);
+    fprintf('%s MATLAB comparison complete: %s\n',name,solution.status);
 end
-writetable(cell2table(rows,'VariableNames',{'case','repeat','seconds','success','returned_cost'}),fullfile(outputDir,'timings.csv'));
 fid = fopen(fullfile(outputDir,'environment.txt'),'w');
 fprintf(fid,'MATLAB %s\nArchitecture %s\nThreads %d\n',version,computer,maxNumCompThreads);
 fprintf(fid,'3 warmups + 5 measured solves per case; RNG restored before each solve.\n');

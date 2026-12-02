@@ -1,0 +1,6 @@
+#pragma once
+namespace ddpack::examples {
+inline constexpr double vibration_initial_controls[] = {
+    @DDPACK_VIBRATION_INITIAL_CONTROLS@
+};
+}

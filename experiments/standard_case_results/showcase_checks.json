@@ -1,0 +1,46 @@
+{
+  "matlab": {
+    "pendulum": {
+      "time": 0.0,
+      "states": 0.0,
+      "controls": 0.0,
+      "independent_terminal_error": 0.001111114478362687
+    },
+    "vibration": {
+      "time": 0.0,
+      "states": 0.0,
+      "controls": 0.0,
+      "independent_terminal_error": 0.005884831267677276
+    },
+    "obstacle_3d": {
+      "time": 0.0,
+      "states": 0.0,
+      "controls": 0.0
+    },
+    "thermal": {
+      "independent_terminal_error": 0.006131404144801504
+    }
+  },
+  "cpp": {
+    "pendulum": {
+      "time": 0.0,
+      "states": 0.0,
+      "controls": 0.0,
+      "independent_terminal_error": 0.0011111144783615468
+    },
+    "vibration": {
+      "time": 9.72896844242859e-15,
+      "states": 1.3322676295501878e-14,
+      "controls": 1.823593913785959e-14,
+      "independent_terminal_error": 0.005884831267678874
+    },
+    "obstacle_3d": {
+      "time": 1.2744218242588756e-15,
+      "states": 1.5820678566743237e-14,
+      "controls": 1.8013368574543165e-13
+    },
+    "thermal": {
+      "independent_terminal_error": 0.006131404144801476
+    }
+  }
+}

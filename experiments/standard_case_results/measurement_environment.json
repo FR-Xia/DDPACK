@@ -1,0 +1,14 @@
+{
+  "measurement_date": "2026-12-02",
+  "timezone": "Asia/Shanghai",
+  "os": "Windows 11 26H2, build 26300.9974",
+  "cpu": "12th Gen Intel Core i5-12500H",
+  "matlab": "R2023b, -singleCompThread",
+  "cpp": "x64 Release, MSVC 19.44.35211.0, C++17, Eigen 5.0.0",
+  "warmups_per_case_and_language": 3,
+  "timed_solves_per_case_and_language": 5,
+  "order": "MATLAB software benchmark followed by C++ software benchmark",
+  "timed": "Public solver call including numerical checks and MATLAB console capture",
+  "excluded": "Startup, problem setup, RNG restoration, plotting, file output and compilation",
+  "quartiles": "Linear interpolation (NumPy quantile)"
+}
