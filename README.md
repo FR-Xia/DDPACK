@@ -76,7 +76,7 @@ storage, planar transfer, terminal-defect transfer and planar/spatial avoidance.
 The three detailed SoftwareX examples are the standard pendulum braking case,
 weakly damped oscillator and spatial obstacle avoidance case. The original
 pendulum example command and native case ID remain available and run the braking
-configuration. See [the worked-example guide](manual.md) for the configurations
+configuration. See [the bilingual user manual](DDPACK_Manual/DDPACK_Manual.pdf) for the configurations
 and commands.
 
 The software includes MATLAB tests, CTest, archived cross-language references,
@@ -96,7 +96,7 @@ implementations; they do not establish general language or solver superiority.
 | `cpp/` | Native library, headers, examples, tests and reference data |
 | `experiments/` | Current measured evidence and analysis scripts |
 | `docs/` | Validation, numerical contracts, limitations and source licenses |
-| `DDPACK_Manual/` | [Chinese user manual and its LaTeX source](manual.md) |
+| `DDPACK_Manual/` | [Bilingual user manual (PDF)](DDPACK_Manual/DDPACK_Manual.pdf) and [LaTeX source](DDPACK_Manual/DDPACK_Manual.tex) |
 
 See [README.rst](README.rst) for the extended reference. Build trees and local
 execution artifacts are excluded from the source release.

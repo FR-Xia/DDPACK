@@ -1,1588 +1,725 @@
-\documentclass[UTF8,zihao=-4,openany,fontset=fandol]{ctexbook}
 
-\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.6cm,right=2.6cm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,bm,mathtools}
-\usepackage{booktabs,longtable,tabularx,array,multirow}
-\usepackage{graphicx,float,caption,subcaption}
-\usepackage{xcolor}
-\usepackage{listings}
-\usepackage{enumitem}
-\usepackage{fancyhdr}
-\usepackage{xurl}
-\usepackage{hyperref}
-\usepackage{bookmark}
-\usepackage{microtype}
-
+\documentclass[UTF8,zihao=-4,fontset=fandol]{ctexart}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,longtable,booktabs,listings,xcolor,enumitem,multicol,xurl}
+\usepackage{hyperref,bookmark}
 \definecolor{ddblue}{HTML}{165D8D}
-\definecolor{ddlight}{HTML}{EAF3F8}
-\definecolor{ddorange}{HTML}{C45A18}
 \definecolor{codebg}{HTML}{F5F7F9}
-\definecolor{codecomment}{HTML}{52734D}
-
-\hypersetup{
-  colorlinks=true,
-  linkcolor=ddblue,
-  urlcolor=ddblue,
-  citecolor=ddblue,
-  pdftitle={DDPACK 优化包说明书},
-  pdfauthor={Feiran Xia, Beijing Institute of Technology},
-  pdfsubject={算法选择、数学公式、接口、示例与测试},
-  pdfkeywords={DDPACK, DDP, PDDP, MATLAB, 最优控制}
-}
-
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{DDPACK 优化包说明书}
-\fancyhead[R]{双语言发行版}
-\fancyfoot[C]{\thepage}
-
-\setlength{\parindent}{2em}
-\setlength{\parskip}{0.25em}
-\setcounter{tocdepth}{2}
-\setcounter{secnumdepth}{3}
-\renewcommand{\arraystretch}{1.25}
-
-\lstdefinestyle{matlab}{
-  language=Matlab,
-  basicstyle=\ttfamily\small,
-  keywordstyle=\color{ddblue}\bfseries,
-  commentstyle=\color{codecomment},
-  stringstyle=\color{ddorange},
-  backgroundcolor=\color{codebg},
-  frame=single,
-  rulecolor=\color{gray!35},
-  breaklines=true,
-  showstringspaces=false,
-  columns=fullflexible,
-  numbers=none,
-  xleftmargin=0.4em,
-  xrightmargin=0.4em
-}
-\lstset{style=matlab}
-
+\hypersetup{colorlinks=true,linkcolor=ddblue,urlcolor=ddblue,
+  pdftitle={DDPACK User Manual / 用户手册},pdfauthor={Feiran Xia}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\raggedbottom
+\setlist{itemsep=2pt,topsep=4pt}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+  breaklines=true,showstringspaces=false,backgroundcolor=\color{codebg},
+  frame=single,rulecolor=\color{black!20}}
 \newcommand{\code}[1]{\nolinkurl{#1}}
-\newcommand{\R}{\mathbb{R}}
-\newcommand{\clip}{\operatorname{clip}}
-\newcommand{\diag}{\operatorname{diag}}
-\newcommand{\normtwo}[1]{\left\lVert #1\right\rVert_2}
-\newcommand{\important}[1]{%
-  \begin{center}
-  \colorbox{ddlight}{\parbox{0.91\textwidth}{#1}}
-  \end{center}}
+\newcommand{\repofile}[2]{\href{https://github.com/FR-Xia/DDPACK/blob/main/#1}{\nolinkurl{#2}}}
+\newcommand{\manualpart}[2]{\par\medskip
+  \hypertarget{#1}{}\pdfbookmark[0]{#2}{part-#1}
+  {\LARGE\bfseries #2\par}
+}
+\newcommand{\manualsection}[3]{%
+  \pdfbookmark[1]{#2. #3}{sec-#1-#2}
+  \section*{\hypertarget{#1#2}{}#2.\enspace #3}
+}
+\newcommand{\subheading}[1]{\subsection*{#1}}
 
 \begin{document}
-
-\frontmatter
-
-\begin{titlepage}
-  \centering
-  \vspace*{2.3cm}
-  {\color{ddblue}\rule{\textwidth}{1.5pt}\par}
-  \vspace{1.1cm}
-  {\Huge\bfseries DDPACK 优化包说明书\par}
-  \vspace{0.6cm}
-  {\Large 算法选择、数学公式、接口、测试与结果判读\par}
-  \vspace{1.1cm}
-  {\color{ddblue}\rule{\textwidth}{1.5pt}\par}
-  \vfill
-  \begin{tabular}{rl}
-    软件版本： & 双语言 1.1.0 发行版\\
-    版权人： & Feiran Xia\\
-    所属单位： & 北京理工大学\\
-    适用环境： & MATLAB R2023b；C++17、CMake 与 Eigen\\
-    文档依据： & 当前公共接口、算法源码、正式示例和测试代码\\
-    整理日期： & 2026 年 11 月 16 日
-  \end{tabular}
-  \vfill
-  {\large DDPACK 用户与技术说明书\par}
-\end{titlepage}
-
-\chapter*{阅读说明}
-\addcontentsline{toc}{chapter}{阅读说明}
-
-本说明书面向第一次接触 DDPACK 的使用者，同时保留足够的数学和实现细节，便于后续二次开发、实验复现和软件材料整理。文档中的算法身份以
-\code{ddpack.algorithmRegistry()} 为准，公式以当前 MATLAB 实现为准。
-
-\important{\textbf{能力边界：}DDPACK 是有限时域动态优化和最优控制工具包，不是任意静态非线性规划求解器。六个公开算法是经过指定算例验证的 DDP/PDDP 实现变体。“稳定”表示列出的测试与数值检查可复现，不表示全局最优、任意模型收敛、实时性保证或连续时间安全证明。}
-
-\section*{软件内容与验证方式}
-\addcontentsline{toc}{section}{软件内容与验证方式}
-
-本说明书介绍优化包的安装、算法范围、接口、案例与可复现验证方法。
-
-软件包含运行示例、自动测试、依赖声明和机器可读引用信息。
-
-因此，正式示例固定随机种子并保存配置、环境和原始日志；结果同时报告终端误差、控制/状态违反量、线段净空、Euler/RK4 缺陷及 trial/accepted 代价；公共状态只有在求解流程明确报告收敛且独立检查通过时才写为 \code{converged}。几何示例还保存原 PDDP 与终端投影各自的停止原因，绘图图例移到数据区域之外。基准中的二维和三维避障场景也使用与正式示例相同的 $5\times10^{-3}$ 终端容差，不再用宽松容差制造“成功”结果。
-
-
-源码中保留了一些历史命名和早期注释。当前正式名称与旧名称的对应关系为：
-\code{pddp}$\rightarrow$\code{free_time_pddp}、
-\code{c_pddp}$\rightarrow$\code{waypoint_pddp}、
-\code{mspddp}$\rightarrow$\code{terminal_defect_pddp}、
-\code{cbf_mspddp_2d/3d}$\rightarrow$\code{geometric_safety_pddp_2d/3d}、
-\code{fft_cddp}$\rightarrow$\code{penalty_free_time_ddp}。
-
-\tableofcontents
-
-\mainmatter
-
-\chapter{软件概览与快速入门}
-
-\section{DDPACK 解决什么问题}
-
-DDPACK 面向带状态转移结构的有限时域优化问题。典型任务包括：
-
-\begin{itemize}[leftmargin=2em]
-  \item 从给定初始状态运动或调节到目标状态；
-  \item 同时减小状态误差、控制能耗和终端误差；
-  \item 优化一个终端时间或多个轨迹段时间；
-  \item 处理控制上下界、状态下界、圆形或球形障碍物；
-  \item 输出统一的状态、控制、时间、代价和独立诊断指标。
-\end{itemize}
-
-状态不一定是空间坐标。它也可以表示温度偏差、浓度误差、储能水平或振动状态；控制量也不一定是推力，可以是加热指令、充放电指令或力矩。
-
-\section{目录结构}
-
-\begin{longtable}{p{0.22\textwidth}p{0.69\textwidth}}
-\toprule
-目录 & 作用\\
-\midrule
-\endhead
-\code{matlab/src/+ddpack} & 公共接口，包括求解、算法注册、结果归一化、绘图、保存、加载和指标计算。\\
-\code{matlab/src/algorithms} & 六个稳定算法的实际数值迭代及旧名称兼容包装器。\\
-\code{matlab/src/dynamics} & 动力学模型及其状态、控制和时间参数导数。\\
-\code{matlab/src/costs} & 终端代价、运行代价及其一阶和二阶导数。\\
-\code{matlab/src/constraints} & 采用 $G(x,u)\ge 0$ 可行约定的约束对象。\\
-\code{matlab/examples} & 正式示例和实验性旧示例。初学者应首先阅读和运行正式示例。\\
-\code{matlab/tests} & 单元、集成和回归测试。\\
-\code{matlab/tools} & 环境设置、测试入口、发布验证和审计工具。\\
-\code{cpp} & 独立原生 C++17 库、案例、CTest 与 MATLAB 参考数据。\\
-\code{experiments} & 双语言对比协议、原始计时、汇总数据及再生成脚本。\\
-\code{artifacts} & 示例、测试和发布流程生成的结果，不是算法源码。\\
-\code{DDPACK_Manual} & 本说明书的 LaTeX 源文件、PDF 和引用图片。\\
-\bottomrule
-\end{longtable}
-
-\section{第一次运行}
-
-在 MATLAB 命令窗口执行：
-
-\begin{lstlisting}
-cd('path/to/DDPACK')
-addpath(fullfile(pwd, 'matlab', 'tools'))
-setup_ddpack('IncludeExamples', true)
-
-result = example_planar_point_mass_trajectory( ...
-    'Visible', true, ...
-    'QuickMode', true);
-\end{lstlisting}
-
-\code{QuickMode=true} 最多执行 30 次迭代，可能因预算耗尽而返回未收敛，不能代替完整验收；正式实验应使用
-\code{QuickMode=false}。若不指定输出目录，程序会在
-\code{artifacts/example_runs} 下新建带时间戳的目录，并拒绝覆盖旧证据。
-
-运行全部九个正式示例：
-
-\begin{lstlisting}
-summary = run_publication_examples( ...
-    'Visible', false, ...
-    'QuickMode', false);
-\end{lstlisting}
-
-运行测试：
-
-\begin{lstlisting}
-results = run_all_tests;
-\end{lstlisting}
-
-\section{最小公共接口}
-
-\begin{lstlisting}
-problem = ddpack.problems.linearRegulation();
-options = ddpack.Options( ...
-    'Algorithm', 'free_time_pddp', ...
-    'MaxIterations', 80);
-
-solution = ddpack.solve(problem, options);
-assert(solution.success, solution.message)
-ddpack.plot(solution)
-\end{lstlisting}
-
-公共求解流程为：
-\begin{equation*}
-  \begin{gathered}
-    \texttt{problem}
-    \longrightarrow
-    \texttt{ddpack.Options}
-    \longrightarrow
-    \texttt{ddpack.solve}
-    \\[-1mm]
-    \longrightarrow
-    \texttt{solution}
-    \longrightarrow
-    \{\text{绘图、保存、诊断}\}.
-  \end{gathered}
-\end{equation*}
-
-\chapter{统一数学模型}
-
-\section{连续时间问题}
-
-设状态 $\bm{x}(t)\in\R^{n_x}$，控制 $\bm{u}(t)\in\R^{n_u}$，动力学为
-\begin{equation}
-  \dot{\bm{x}}(t)=\bm{f}(\bm{x}(t),\bm{u}(t)),
-  \qquad
-  \bm{x}(0)=\bm{x}_0 .
-\end{equation}
-
-典型目标函数为
-\begin{equation}
-  J=
-  \phi\!\left(\bm{x}(T),\bm{x}_{\mathrm f}\right)
-  +\int_0^T
-  \ell\!\left(\bm{x}(t),\bm{u}(t),T\right)\,\mathrm dt .
-\end{equation}
-
-控制上下界为
-\begin{equation}
-  -\bm{u}_{\max}\le \bm{u}(t)\le \bm{u}_{\max}.
-\end{equation}
-
-DDPACK 的统一可行性约定是
-\begin{equation}
-  G_j(\bm{x},\bm{u})\ge 0
-  \quad\Longleftrightarrow\quad
-  \text{约束可行}.
-\end{equation}
-若原问题写成 $c_j(\bm{x},\bm{u})\le 0$，应令
-$G_j=-c_j$，并同时对导数取负。
-
-\section{归一化时间与离散化}
-
-部分 PDDP 算法使用归一化时间 $\tau\in[0,1]$，物理终端时间为 $T$。此时
-\begin{equation}
-  \frac{\mathrm d\bm{x}}{\mathrm d\tau}
-  =T\,\bm{f}_0(\bm{x},\bm{u}).
-\end{equation}
-
-当前求解器的主前向传播采用显式 Euler 离散：
-\begin{equation}
-  \bm{x}_{k+1}
-  =
-  \bm{x}_k
-  +T\bm{f}_0(\bm{x}_k,\bm{u}_k)\Delta\tau .
-  \label{eq:euler}
-\end{equation}
-
-结果诊断同时计算：
-
-\begin{itemize}[leftmargin=2em]
-  \item 与求解器一致的 Euler 缺陷；
-  \item 独立的高精度 RK4 缺陷；
-  \item 障碍物问题中的节点距离和线段最小距离。
-\end{itemize}
-
-\section{二次型代价}
-
-多数正式示例采用
-\begin{align}
-  \phi(\bm{x}_N,\bm{x}_{\mathrm f})
-  &=
-  \frac{1}{2}
-  (\bm{x}_N-\bm{x}_{\mathrm f})^\mathsf{T}
-  Q_{\mathrm f}
-  (\bm{x}_N-\bm{x}_{\mathrm f}),\\
-  \ell_k
-  &=
-  \frac{1}{2}
-  (\bm{x}_k-\bm{x}_{\mathrm f})^\mathsf{T}
-  Q_{\mathrm s}
-  (\bm{x}_k-\bm{x}_{\mathrm f})
-  +
-  \frac{1}{2}\bm{u}_k^\mathsf{T}R\bm{u}_k .
-\end{align}
-
-归一化时间算法通常把 $T\Delta\tau$ 乘入运行代价。相应的一阶导数为
-\begin{align}
-  \phi_x &= Q_{\mathrm f}(\bm{x}_N-\bm{x}_{\mathrm f}),&
-  \phi_{xx} &= Q_{\mathrm f},\\
-  \ell_x &= Q_{\mathrm s}(\bm{x}_k-\bm{x}_{\mathrm f}),&
-  \ell_u &= R\bm{u}_k,\\
-  \ell_{xx} &= Q_{\mathrm s},&
-  \ell_{uu} &= R.
-\end{align}
-
-\chapter{DDP/PDDP 公共计算结构}
-
-\section{局部二次展开}
-
-令离散状态转移为
-\[
-  \bm{x}_{k+1}=\bm{F}_k(\bm{x}_k,\bm{u}_k,T),
-\]
-并定义
-\[
-  A_k=\frac{\partial\bm{F}_k}{\partial\bm{x}},
-  \qquad
-  B_k=\frac{\partial\bm{F}_k}{\partial\bm{u}},
-  \qquad
-  C_k=\frac{\partial\bm{F}_k}{\partial T}.
-\]
-
-当前实现使用 iLQR/DDP 风格的一阶动力学线性化和二阶价值函数递推。主要 $Q$ 导数为
-\begin{align}
-  Q_x &= \ell_x+A_k^\mathsf{T}V_x^+,\\
-  Q_u &= \ell_u+B_k^\mathsf{T}V_x^+,\\
-  Q_T &= \ell_T+V_T^++C_k^\mathsf{T}V_x^+,\\
-  Q_{xx} &= \ell_{xx}+A_k^\mathsf{T}V_{xx}^+A_k,\\
-  Q_{uu} &= \ell_{uu}+B_k^\mathsf{T}V_{xx}^+B_k,\\
-  Q_{xu} &= \ell_{xu}+A_k^\mathsf{T}V_{xx}^+B_k,\\
-  Q_{xT} &= \ell_{xT}+A_k^\mathsf{T}V_{xT}^+
-            +A_k^\mathsf{T}V_{xx}^+C_k,\\
-  Q_{uT} &= \ell_{uT}+B_k^\mathsf{T}V_{xT}^+
-            +B_k^\mathsf{T}V_{xx}^+C_k,\\
-  Q_{TT} &= \ell_{TT}+V_{TT}^+
-            +2C_k^\mathsf{T}V_{xT}^+
-            +C_k^\mathsf{T}V_{xx}^+C_k.
-\end{align}
-上标 $+$ 表示下一时间节点的价值函数导数。
-
-\section{控制律与时间更新}
-
-局部控制修正写成
-\begin{equation}
-  \delta\bm{u}_k
-  =
-  \bm{k}_k+K_k\delta\bm{x}_k+M_k\delta T ,
-\end{equation}
-其中
-\begin{equation}
-  \bm{k}_k=-Q_{uu}^{-1}Q_u,\qquad
-  K_k=-Q_{uu}^{-1}Q_{ux},\qquad
-  M_k=-Q_{uu}^{-1}Q_{uT}.
-\end{equation}
-
-标量终端时间采用 Newton 型更新
-\begin{equation}
-  \delta T=-V_{TT}^{-1}V_T.
-\end{equation}
-
-前向传播的典型实现为
-\begin{equation}
-  \bm{u}_k^+
-  =
-  \clip_{[-\bm{u}_{\max},\,\bm{u}_{\max}]}
-  \left(
-    \bm{u}_k
-    \eta\bm{k}_k
-    K_k(\bm{x}_k^+-\bm{x}_k)
-    M_k\delta T
-  \right),
-  \label{eq:controlupdate}
-\end{equation}
-其中 $\eta$ 对应 \code{Alpha} 或 \code{Epsilon}。
-
-\section{价值函数递推}
-
-消去局部控制增量后，代码使用如下等价递推形式：
-\begin{align}
-  V_x &=
-  Q_x+K^\mathsf{T}Q_u+Q_{xu}\bm{k}
-  +K^\mathsf{T}Q_{uu}\bm{k},\\
-  V_T &=
-  Q_T+M^\mathsf{T}Q_u+Q_{Tu}\bm{k}
-  +M^\mathsf{T}Q_{uu}\bm{k},\\
-  V_{xx} &=
-  Q_{xx}+Q_{xu}K+K^\mathsf{T}Q_{ux}
-  +K^\mathsf{T}Q_{uu}K,\\
-  V_{xT} &=
-  Q_{xT}+Q_{xu}M+K^\mathsf{T}Q_{uT}
-  +K^\mathsf{T}Q_{uu}M,\\
-  V_{TT} &=
-  Q_{TT}+Q_{Tu}M+M^\mathsf{T}Q_{uT}
-  +M^\mathsf{T}Q_{uu}M.
-\end{align}
-
-\chapter{算法选择}
-
-\section{选择原则}
-
-\begin{longtable}{p{0.26\textwidth}p{0.19\textwidth}p{0.44\textwidth}}
-\toprule
-问题特征 & 推荐简称 & 说明\\
-\midrule
-\endhead
-普通调节问题，需要优化一个终端时间 &
-FT-PDDP &
-首选的基础自由终端时间 PDDP；适用于已验证的线性和振动调节问题。\\
-
-需要航点、分段时间，或倒立摆/平面点质量的既有模型 &
-WP-PDDP &
-航点惩罚只作用于状态前两个分量；可选固定或分段自由时间。\\
-
-三状态连续轨迹，重点修正终端偏差 &
-TD-PDDP &
-只有一次连续前向传播，没有独立射击节点，因此不是完整多重射击法。\\
-
-二维圆形障碍物 &
-GS-PDDP-2D &
-在终端缺陷 PDDP 上叠加圆形几何修正；只对提供的平面场景有验证。\\
-
-三维球形障碍物 &
-GS-PDDP-3D &
-前三个状态必须是 Cartesian 位置；只对提供的空间场景有验证。\\
-
-反应器、热过程、储能等非空间动态优化，含状态约束 &
-PF-DP &
-局部罚项、自由终端时间和严格最优已接受迭代返回。\\
-
-\bottomrule
-\end{longtable}
-
-\section{简化决策顺序}
-
-\begin{enumerate}[leftmargin=2.4em]
-  \item 若没有状态转移模型，DDPACK 不适用。
-  \item 若有圆或球障碍物，分别选择二维或三维几何安全算法。
-  \item 若有显式航点或分段时间，选择 \code{waypoint_pddp}。
-  \item 若是已验证的三状态曲线机动，选择 \code{terminal_defect_pddp}。
-  \item 若是热、储能、浓度等非空间调节并含状态约束，选择
-        \code{penalty_free_time_ddp}。
-  \item 其他标量自由终端时间调节，优先选择 \code{free_time_pddp}。
-\end{enumerate}
-
-\chapter{各算法数学公式与实现说明}
-
-\section{自由终端时间 PDDP：\texorpdfstring{\texttt{free\_time\_pddp}}{free-time-pddp}}
-
-\subsection{核心模型}
-
-在归一化时间上优化标量终端时间 $T$：
-\begin{align}
-  \bm{x}_{k+1}
-  &=\bm{x}_k+T\bm{f}_0(\bm{x}_k,\bm{u}_k)\Delta\tau,\\
-  J&=\phi(\bm{x}_N,\bm{x}_{\mathrm f})
-  +\sum_{k=0}^{N-1}
-  T\,\ell_0(\bm{x}_k,\bm{u}_k)\Delta\tau.
-\end{align}
-
-控制和时间分别按式 \eqref{eq:controlupdate} 与
-$\delta T=-V_{TT}^{-1}V_T$ 更新。当前实现把 $T$ 限制在
-\[
-  15\le T\le 55.
-\]
-
-\subsection{约束罚项}
-
-当 $G_j<10^{-5}$ 时，令 $D_j=G_{j,x}$，代码增加
-\begin{align}
-  Q_x&\leftarrow Q_x+
-  0.005D_j^\mathsf{T}
-  +\sigma G_jD_j^\mathsf{T},\\
-  Q_{xx}&\leftarrow Q_{xx}+
-  \sigma D_j^\mathsf{T}D_j,
-\end{align}
-并在每轮后令 $\sigma\leftarrow 2\sigma$。
-
-\subsection{适用与限制}
-
-适合单个自由终端时间的平滑调节问题。它不是一般参数向量 PDDP；
-内部时间边界和更新比例是包内固定设置，初值控制使用给定随机种子下的随机序列。
-
-\section{航点惩罚 PDDP：\texorpdfstring{\texttt{waypoint\_pddp}}{waypoint-pddp}}
-
-设共有 $S$ 个轨迹段，段时间为
-$\bm{\theta}=[\theta_1,\ldots,\theta_S]^\mathsf{T}$，
-总时间为
-\[
-  T=\sum_{j=1}^{S}\theta_j.
-\]
-
-在段边界 $k_j$ 处，对航点 $\bm{w}_j$ 的前两个状态分量加入局部二次惩罚。代码中的梯度和 Hessian 修正等价写为
-\begin{align}
-  \bm{e}_j&=
-  \begin{bmatrix}
-  \bm{x}_{k_j,1:2}-\bm{w}_j\\
-  \bm{0}
-  \end{bmatrix},\\
-  Q_x&\leftarrow Q_x+\sigma\bm{e}_j\theta_j\Delta\tau,\\
-  Q_{xx}&\leftarrow Q_{xx}+
-  \sigma I\,\theta_j\Delta\tau,
-\end{align}
-其中当前固定 $\sigma=50$。
-
-若 \code{freetime=1}，段时间更新为
-\begin{equation}
-  \delta\theta_j
-  =
-  -V_{\theta\theta}^{-1}
-  \left(
-  V_\theta+V_{x\theta}^\mathsf{T}\delta\bm{x}
-  \right).
-\end{equation}
-每段时间限制为
-\[
-  5\le\theta_j\le 15.
-\]
-
-代码使用 Levenberg-Marquardt 正则化检查 $Q_{uu}$ 和
-$V_{\theta\theta}$ 的正定性。该算法不是任意非线性约束求解器；
-航点输出映射固定使用状态前两个分量。
-
-\section{终端缺陷 PDDP：\texorpdfstring{\texttt{terminal\_defect\_pddp}}{terminal-defect-pddp}}
-
-定义终端缺陷
-\begin{equation}
-  \bm{d}=\bm{x}_N-\bm{x}_{\mathrm f}.
-\end{equation}
-
-在最后一个反向传播步，代码把终端缺陷加入一阶 $Q$ 导数：
-\begin{align}
-  Q_x&=
-  \ell_x+A^\mathsf{T}V_x^+
-  +A^\mathsf{T}V_{xx}^+\bm{d},\\
-  Q_u&=
-  \ell_u+B^\mathsf{T}V_x^+
-  +B^\mathsf{T}V_{xx}^+\bm{d},\\
-  Q_T&=
-  \ell_T+V_T^++C^\mathsf{T}V_x^+
-  +C^\mathsf{T}V_{xx}^+\bm{d}
-  +(V_{xT}^+)^\mathsf{T}\bm{d}.
-\end{align}
-
-当前实际回溯采用固定权重的 merit function：
-\begin{align}
- \mathcal M&=J+w_d\normtwo{\bm d}+w_g g,\\
- w_d&=10+\frac{|J_0|}{(1-\rho)\max(1,\normtwo{\bm d_0})},\quad 0<\rho<1.
-\end{align}
-终端缺陷算法取 $w_g=0$；几何算法取 $w_g=10w_d$，$g$ 为所有状态线段对求解器膨胀障碍的最大非负穿入深度。权重在一次求解内固定。这些是本包的罚权选择，不是收敛定理。
-
-初始导引控制先限幅并按实际网格重新积分。每轮从同一名义轨迹试探，前馈乘 $a\epsilon$，反馈按候选状态偏差计算，时间反馈使用实际受界时间增量；控制和时间均限制在边界内。比例 $a$ 从 1 开始，每次乘 $\min(0.5,\texttt{update\_epsilon})$，最多试探 24 次。只在
-\[
- \mathcal M_{\mathrm{trial}}<\mathcal M_{\mathrm{nominal}}
- -10^{-12}\max(1,|\mathcal M_{\mathrm{nominal}}|)
-\]
-时接受。非有限候选拒绝；全部失败时完整保留状态、控制和时间，并报告 \code{line_search_no_descent}。旧的读取下一项未填充 merit 的比较已移除。下降的是主阶段 merit，不能据此声称原目标单调、全局收敛或达到驻点。终端投影和可选射击阶段分别记录，不能用于证明主迭代收敛。
-
-终端时间限制为
-\[
-  \max(T_0-20,5)\le T\le T_0+20.
-\]
-
-\important{\textbf{命名边界：}该实现只有一条连续 rollout 轨迹和终端缺陷修正，没有独立射击状态，也没有相邻段连续性缺陷变量。因此历史名称 \code{mspddp} 不应被解释为完整 multiple shooting DDP。当前验证范围是三状态曲线机动。}
-
-\section{二维几何安全 PDDP：\texorpdfstring{\texttt{geometric\_safety\_pddp\_2d}}{geometric-safety-pddp-2d}}
-
-对圆形障碍物中心 $\bm{c}_j\in\R^2$ 和求解器有效半径
-\begin{equation}
-  r_{j,\mathrm{solver}}
-  =
-  r_j+m_{\mathrm{safety}}+m_{\mathrm{enforcement}},
-\end{equation}
-定义几何函数
-\begin{equation}
-  h_j(\bm{p})
-  =
-  \normtwo{\bm{p}-\bm{c}_j}^2-r_{j,\mathrm{solver}}^2,
-  \qquad
-  \nabla h_j=2(\bm{p}-\bm{c}_j)^\mathsf{T}.
-\end{equation}
-当 $h_j<0$ 时，当前代码计算标量修正
-\begin{equation}
-  \Delta u_{\mathrm{geo}}
-  =
-  \frac{\gamma_h|h_j|-\normtwo{\nabla h_j}}
-       {\normtwo{\nabla h_j}},
-  \label{eq:geocorrection}
-\end{equation}
-并将其加到控制后再进行上下界裁剪。
-
-独立诊断使用物理检查半径
-\[
-  r_{j,\mathrm{check}}=r_j+m_{\mathrm{safety}},
-\]
-并计算每条轨迹线段到圆心的真实最小距离，而不是只检查离散节点。
-
-\section{三维几何安全 PDDP：\texorpdfstring{\texttt{geometric\_safety\_pddp\_3d}}{geometric-safety-pddp-3d}}
-
-三维形式把位置换成 $\bm{p}\in\R^3$、障碍物换成球体：
-\begin{equation}
-  h_j(\bm{p})
-  =
-  \normtwo{\bm{p}-\bm{c}_j}^2-r_{j,\mathrm{solver}}^2.
-\end{equation}
-公共算法要求状态前三个分量是 Cartesian 位置。正式算例采用六状态运动学飞行模型：
-\begin{align}
-  \dot{x}&=v\cos\gamma\cos\psi,&
-  \dot{y}&=v\cos\gamma\sin\psi,\\
-  \dot{z}&=v\sin\gamma,&
-  \dot{v}&=0,\\
-  \dot{\gamma}&=u_2,&
-  \dot{\psi}&=u_1.
-\end{align}
-
-单障碍物分支把式 \eqref{eq:geocorrection} 的标量加到控制向量；
-多障碍物分支的当前实现只修正第二个控制分量。随后执行控制裁剪和 Euler 前向传播。
-
-通过 \code{ddpack.solve} 调用二维或三维算法时，可选的终端投影阶段用于在保持几何可行性的前提下收紧终端误差。令按状态尺度归一化的终端残差为
-\begin{equation}
-  \bm r_T=\operatorname{diag}(\bm s)^{-1}
-  (\bm x_N-\bm x_{\mathrm f}),\qquad
-  s_i=\max(1,|x_{\mathrm f,i}-x_{0,i}|),
-\end{equation}
-并用有限差分构造控制序列到终端残差的灵敏度矩阵 $S$。阻尼最小二乘方向为
-\begin{equation}
-  \Delta\bm u=-(S^\mathsf{T}S+\lambda I)^{-1}S^\mathsf{T}\bm r_T.
-\end{equation}
-线搜索只接受同时满足
-\begin{equation}
-  \normtwo{\bm r_T^+}<\normtwo{\bm r_T},\qquad
-  c_{\min}^{\mathrm{segment}}\ge-\varepsilon_c
-\end{equation}
-的候选控制，并在每次传播后重新执行控制上下界裁剪。该阶段由
-\code{terminal_projection_tolerance} 启用；原几何 PDDP 的停止原因保存在
-\code{raw.primary_termination_reason}，投影自身的停止原因单独记录，因而不会把“达到最大迭代次数”冒充为原求解器收敛。
-
-\important{\textbf{安全声明：}二维和三维算法采用的是几何距离检查与启发式控制修正。实现中没有标准的、依赖系统动力学的 Lie 导数 CBF 不等式，也没有 forward invariance 证明。正的最小 clearance 是该离散轨迹的数值证据，不是对所有连续时间点的形式化安全保证。}
-
-\section{罚函数自由终端时间 DDP：\texorpdfstring{\texttt{penalty\_free\_time\_ddp}}{penalty-free-time-ddp}}
-
-该算法在物理时间网格上使用
-\begin{equation}
-  J=
-  \phi(\bm{x}_N,\bm{x}_{\mathrm f})
-  +\sum_{k=0}^{N-1}
-  \left[
-  \ell(\bm{x}_k,\bm{u}_k)\Delta t+\Delta t
-  \right],
-\end{equation}
-最后的 $\Delta t$ 是时间惩罚。
-
-当 $G_j<10^{-5}$ 时，令 $D_j=G_{j,x}$，局部罚项为
-\begin{align}
-  Q_x&\leftarrow Q_x+
-  0.004D_j^\mathsf{T}
-  +\sigma G_jD_j^\mathsf{T},\\
-  Q_{xx}&\leftarrow Q_{xx}
-  +\sigma D_j^\mathsf{T}D_j,
-\end{align}
-并令
-\[
-  \sigma\leftarrow1.15\sigma.
-\]
-
-终端时间导数由
-\begin{align}
-  V_T&=V_x^\mathsf{T}\bm{f}(\bm{x}_N,\bm{u}_N)+\Delta t,\\
-  V_{Tx}&=
-  \left(V_{xx}\bm{f}\right)^\mathsf{T}
-  +V_x^\mathsf{T}\frac{\Phi-I}{\Delta t},\\
-  V_{TT}&=V_{Tx}\bm{f}
-\end{align}
-近似，并使用
-\begin{align}
-  \delta T_{\mathrm{ff}}&=-V_{TT}^{-1}V_T,\\
-  \delta T_{\mathrm{fb}}&=
-  -V_{TT}^{-1}V_{Tx}(\bm{x}_N^+-\bm{x}_N),\\
-  T^+&=
-  \clip_{[15,55]}
-  \left[T+0.4(\delta T_{\mathrm{ff}}+\delta T_{\mathrm{fb}})\right].
-\end{align}
-
-算法记录所有 trial cost，只把严格小于历史最优值的迭代加入 accepted cost：
-\begin{equation}
-  J_i^{\mathrm{accepted}}
-  \quad\Longleftrightarrow\quad
-  J_i<\min_{j<i}J_j.
-\end{equation}
-最终返回严格最优的已接受轨迹。
-
-\important{\textbf{命名边界：}历史名称 \code{fft_cddp} 中的 FFT 不代表快速 Fourier 变换。当前实现没有 FFT 运算，也没有完整 augmented Lagrangian 乘子更新；其实际机制是局部状态罚项、自由终端时间和最佳已接受迭代返回。}
-
-\input{geometry_refinement.tex}
-
-\chapter{问题、选项与结果接口}
-
-\section{必需问题字段}
-
-\begin{longtable}{p{0.20\textwidth}p{0.20\textwidth}p{0.48\textwidth}}
-\toprule
-字段 & 类型/形状 & 含义\\
-\midrule
-\endhead
-\code{x0} & $n_x\times1$ & 初始状态列向量。\\
-\code{xf} & $n_x\times1$ & 目标状态列向量。\\
-\code{tf} & 正标量 & 初始或固定终端时间。\\
-\code{dt} & 正标量 & 输入时间步长，必须小于 \code{tf}。\\
-\code{dynamics} & 对象 & 至少实现 \code{F}，并实现所选算法需要的导数方法。\\
-\code{cost} & 对象 & 实现终端/运行代价及相应导数。\\
-\code{u_max} & 标量或向量 & 对称控制上界。\\
-\bottomrule
-\end{longtable}
-
-\section{常用可选字段}
-
-\begin{longtable}{p{0.34\textwidth}p{0.17\textwidth}p{0.38\textwidth}}
-\toprule
-字段 & 默认值 & 含义\\
-\midrule
-\endhead
-\code{constraints} & 空 & 约束对象或对象数组，使用 $G\ge0$ 可行约定。\\
-\code{waypoints} & 空 & 航点矩阵。\\
-\code{freetime} & 0 & 航点算法是否优化段时间。\\
-\code{montecarlo} & 0 & 航点算法是否随机初始化控制。\\
-\code{interval} & $\operatorname{round}(T/\Delta t)$ & 罚函数算法的区间数。\\
-\code{obstacle_centers} & 空 & 二维或三维障碍物中心，每列一个。\\
-\code{obstacle_radii} & 空 & 每个障碍物的物理半径。\\
-\code{safety_margin} & 0 & 纳入物理 clearance 的安全余量。\\
-\code{geometric_enforcement_margin} & 0 & 只用于扩大求解器修正边界。\\
-\code{safety_gain} & 0.5 & 几何修正增益 $\gamma_h$。\\
-\code{minimum_time} & 空 & 几何算法的可选最小机动时间。\\
-\code{maximum_time} & 空 & 几何算法的可选最大机动时间。\\
-\code{terminal_projection_tolerance} & 空 & 几何终端投影误差阈值；空值表示关闭。\\
-\code{terminal_projection_max_iterations} & 20 & 终端投影的最大阻尼最小二乘迭代数。\\
-\code{terminal_tolerance} & 0.1 & 终端状态误差上限。\\
-\code{terminal_error_function} & 空 & 自定义物理终端误差；用于倒立摆等周期状态。\\
-\code{constraint_tolerance} & $10^{-6}$ & 未加步长权重的约束违反量上限。\\
-\code{dynamics_defect_tolerance} & $10^{-6}$ & Euler 缺陷上限。\\
-\code{independent_dynamics_defect_tolerance} & $\infty$ & RK4 缺陷上限；$\infty$ 表示仅报告有限缺陷，诊断异常仍失败。\\
-\code{require_cost_decrease} & true & 是否要求返回代价不超过原始初值目标（相对容差 $10^{-10}$）。\\
-\bottomrule
-\end{longtable}
-
-\section{求解选项}
-
-\begin{longtable}{p{0.28\textwidth}p{0.15\textwidth}p{0.46\textwidth}}
-\toprule
-选项 & 默认值 & 含义\\
-\midrule
-\endhead
-\code{Algorithm} & \code{free_time_pddp} & 六个稳定公共 ID 之一。\\
-\code{MaxIterations} & 80 & 最大迭代次数。\\
-\code{Alpha} & 0.2 & 基础和罚函数算法的控制更新比例。\\
-\code{Epsilon} & 0.2 & 终端缺陷和几何算法的前馈更新比例。\\
-\code{Rho} & 0.05 & 固定终端缺陷 merit 权重的初始化参数，要求 $0<\rho<1$。\\
-\code{UpdateEpsilon} & 0.95 & 步长衰减因子。\\
-\code{QuickMode} & false & 为 true 时最多运行 30 次迭代。\\
-\bottomrule
-\end{longtable}
-
-\section{统一结果结构}
-
-\code{ddpack.solve} 将不同算法的原始结果转换为统一结构：
-
-\begin{longtable}{p{0.31\textwidth}p{0.57\textwidth}}
-\toprule
-字段 & 含义\\
-\midrule
-\endhead
-\code{success/status/message} & 求解器收敛与独立数值检查是否同时通过、状态和说明。\\
-\code{algorithm_id/algorithm_name} & 正式算法 ID 和公开名称。\\
-\code{states} & $n_x\times N$ 状态矩阵。\\
-\code{controls} & $n_u\times N$ 控制矩阵。\\
-\code{time} & $1\times N$ 物理时间。\\
-\code{objective} & 返回轨迹的目标函数。\\
-\code{trial_cost_history} & 尝试过的代价历史。\\
-\code{accepted_cost_history} & 接受的代价历史。\\
-\code{terminal_error} & $\normtwo{\bm{x}_N-\bm{x}_{\mathrm f}}$ 或示例定义的物理误差。\\
-\code{termination_reason} & 整体求解流程的停止原因。\\
-\code{convergence_status} & 底层求解器或终端投影明确报告的收敛状态。\\
-\code{absolute_dynamics_defect} & 求解器一致 Euler 缺陷。\\
-\code{min_obstacle_clearance} & 线段级最小物理净空；不适用时为 NaN。\\
-\code{metadata} & 版本、问题参数、时间网格、详细指标和缺陷位置。\\
-\code{raw} & 算法原始输出，供高级调试使用。\\
-\bottomrule
-\end{longtable}
-
-\chapter{正式测试用例}
-
-\section{用例概览}
-
-九个正式示例覆盖六个稳定算法：
-
-\begin{longtable}{p{0.31\textwidth}p{0.24\textwidth}p{0.34\textwidth}}
-\toprule
-示例 & 算法 & 目的\\
-\midrule
-\endhead
-\code{example_planar_point_mass_trajectory} &
-\code{waypoint_pddp} &
-二维点质量从 $(0,0)$ 转移到 $(5,2)$。\\
-\code{example_terminal_defect_trajectory} &
-\code{terminal_defect_pddp} &
-三状态曲线机动和终端缺陷检查。\\
-\code{example_geometric_safety_pddp_2d_obstacle_avoidance} &
-\code{geometric_safety_pddp_2d} &
-单个圆形障碍物阻断直线路径，并执行保安全终端投影。\\
-\code{example_geometric_safety_pddp_3d_obstacle_avoidance} &
-\code{geometric_safety_pddp_3d} &
-球形障碍物阻断三维直线路径。\\
-\code{example_penalty_free_time_reactor_regulation} &
-\code{penalty_free_time_ddp} &
-反应器浓度误差调节。\\
-\code{example_free_time_pddp_vibration_regulation} &
-\code{free_time_pddp} &
-二状态柔性安装振动抑制。\\
-\code{example_waypoint_pddp_pendulum} &
-\code{waypoint_pddp} &
-倒立摆从 $\theta=\pi$ 摆起至直立平衡。\\
-\code{example_thermal_regulation} &
-\code{penalty_free_time_ddp} &
-非线性温度偏差调节。\\
-\code{example_energy_storage_management} &
-\code{penalty_free_time_ddp} &
-带储能下界的充放电管理。\\
-\bottomrule
-\end{longtable}
-
-\section{建模约定}
-
-除特别说明外，示例使用二次型目标
-\begin{equation}
-  J=
-  \frac12\bm e_N^\mathsf{T}Q_f\bm e_N+
-  \sum_{k=0}^{N-2}
-  \frac12\left(
-    \bm e_k^\mathsf{T}Q_s\bm e_k+
-    \bm u_k^\mathsf{T}R\bm u_k
-  \right)\Delta t,
-  \qquad
-  \bm e_k=\bm x_k-\bm x_{\mathrm f}.
-\end{equation}
-采用归一化时间的 PDDP 变体会再乘终端时间参数。下面按“状态和控制--动力学--目标与约束--结果分析”的顺序说明九个算例。数值来自固定随机种子正式运行；目标下降率定义为
-\begin{equation}
-  \eta_J=
-  \frac{J_{\mathrm{initial}}-J_{\mathrm{returned}}}
-       {J_{\mathrm{initial}}}\times100\%.
-\end{equation}
-
-\section{二维点质量转移}
-
-\subsection{优化问题}
-
-状态为平面位置 $\bm x=[p_x,p_y]^\mathsf{T}$，控制 $u$ 是纵向速度；横向速度固定为 $1\,\mathrm{m/s}$：
-\begin{equation}
-  \dot{\bm x}=
-  \begin{bmatrix}0&0\\0&0\end{bmatrix}\bm x+
-  \begin{bmatrix}0\\1\end{bmatrix}u+
-  \begin{bmatrix}1\\0\end{bmatrix},
-  \qquad
-  \dot p_x=1,\quad \dot p_y=u.
-\end{equation}
-边界和控制约束为
-\begin{equation}
-  \bm x(0)=
-  \begin{bmatrix}0\\0\end{bmatrix},\quad
-  \bm x(5)=
-  \begin{bmatrix}5\\2\end{bmatrix},\quad
-  |u|\le2,\quad \Delta t=0.05.
-\end{equation}
-目标权重为
-\begin{equation}
-  Q_f=\diag(500,500),\qquad Q_s=I_2,\qquad R=0.2.
-\end{equation}
-该问题选择 \code{waypoint_pddp}，但未设置中间航点；它验证同一分段时间代码路径能否退化为固定时域平面转移。
-
-\subsection{仿真结果分析}
-
-目标函数和终端误差分别为
-\[
-  1031.1501\longrightarrow22.2084,\qquad
-  e_T=1.21949\times10^{-4}.
-\]
-目标下降 $97.846\%$；20 次迭代后控制越界量为零。
-
-系统是线性常系数模型，独立 RK4 缺陷为
-$1.77636\times10^{-15}$，接近浮点舍入误差。图中 $p_x$ 近似线性增长，$p_y$ 在早期快速抬升后平滑靠近 $2$，控制没有出现超界。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/planar_trajectory.png}
-  \caption{二维点质量：轨迹、状态、控制和代价历史}
-\end{figure}
-
-\section{终端缺陷曲线机动}
-
-\subsection{优化问题}
-
-状态为 $\bm x=[p_x,p_y,z]^\mathsf{T}$。代码采用
-\begin{equation}
-  \dot{\bm x}=
-  \begin{bmatrix}0\\u\\0\end{bmatrix}+
-  \begin{bmatrix}1\\0\\0\end{bmatrix},
-  \qquad
-  \bm x(0)=
-  \begin{bmatrix}0\\0\\0\end{bmatrix},\quad
-  \bm x(T)=
-  \begin{bmatrix}5\\1.2\\0\end{bmatrix}.
-\end{equation}
-输入终端时间为 $T=10$，$\Delta t=0.2$，$|u|\le1.5$。目标权重为
-\begin{equation}
-  Q_f=\diag(200,200,40),\quad
-  Q_s=\diag(1,2,0.2),\quad R=0.2.
-\end{equation}
-\code{terminal_defect_pddp} 以
-$\bm d=\bm x_N-\bm x_{\mathrm f}$ 修正反向递推，并使用
-$\mathcal M=J+w_d\normtwo{\bm d}$ 评价候选解。测试另在轨迹上设置五个均匀审计边界，检查边界相邻步的 Euler 连续性缺陷；这些边界不是独立射击节点。
-
-\subsection{仿真结果分析}
-
-重新积分后，初始目标为 $2582.98154$，最终目标为 $22.09196962$。
-
-终端误差为
-$3.14758\times10^{-7}$，RK4 缺陷为
-$1.77636\times10^{-15}$，控制越界为零。轨迹相对起终点直线的最大偏差超过测试要求的 $0.25$，因此算例确实形成曲线机动，而非仅做直线插值。
-主迭代接受 29 步，在第 30 轮按代价变化容差停止；返回目标与独立重算一致。初始导引已按实际网格重新积分，不能把新旧初始代价直接比较；代价变化停止也不证明一阶驻点。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/terminal_defect.png}
-  \caption{终端缺陷曲线机动及均匀审计边界}
-\end{figure}
-
-\section{二维圆形障碍物规避}
-
-\subsection{优化问题}
-
-状态 $\bm x=[p_x,p_y,\alpha]^\mathsf{T}$ 表示位置和航向角，控制 $u$ 为转向角速度：
-\begin{equation}
-  \dot p_x=v\cos\alpha,\qquad
-  \dot p_y=v\sin\alpha,\qquad
-  \dot\alpha=u,\qquad v=1.
-\end{equation}
-边界、时间和控制约束为
-\begin{equation}
-  \bm x_0=[0,0,0]^\mathsf{T},\quad
-  \bm x_{\mathrm f}=[5,0,0]^\mathsf{T},\quad
-  T_0=10,\quad\Delta t_{\mathrm{input}}=0.2,\quad |u|\le1.5,
-\end{equation}
-并把实际机动时间限制在
-\begin{equation}
-  5.0\le T\le6.0.
-\end{equation}
-单个圆形障碍物的中心为 $\bm c=[2.5,0]^\mathsf{T}$，物理半径为
-$r=0.22$，安全余量为 $m_{\mathrm{safety}}=0.03$，算法激活余量为
-$m_{\mathrm{enforcement}}=0.12$。
-几何可行条件为
-\begin{equation}
-  h(\bm p)=\normtwo{\bm p-\bm c}^2-(r+m_{\mathrm{safety}})^2\ge0.
-\end{equation}
-障碍物中心位于直线 $p_y=0$ 上，故无障碍直线参考的物理净空为
-$-(0.22+0.03)=-0.25<0$，确实穿过障碍物。终端投影阈值和最大迭代数分别为
-$5\times10^{-3}$ 和 30。
-目标权重为
-\begin{equation}
-  Q_f=\diag(200,200,40),\quad
-  Q_s=\diag(1,1,0.2),\quad R=0.2.
-\end{equation}
-
-\subsection{仿真结果分析}
-
-正式示例启用第~\ref{sec:geometry-refinement}~节的多起点控制重启与受界时间优化。原二次目标约为 $J=21.66008$，机动时间为 $5.03221$ s，终端误差 $1.75\times10^{-6}$，精确状态线段净空约 $0.004985$ m，独立局部 RK4 缺陷约 $1.66\times10^{-3}$。全程独立 RK4 的最小净空约 $0.00735$ m，终端误差约 $1.05\times10^{-4}$。
-
-正式图仅展示当前单侧绕行轨迹、实际控制与独立净空验证；两种语言的比较见双语言试验章节。图中轨迹来自真实控制积分，不做输出曲线平滑；这里报告通过指定检查的可行解，不声称全局最优。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/obstacle_2d.png}
-  \caption{二维圆障碍物：当前轨迹、实际控制、独立净空及控制变化}
-\end{figure}
-
-\section{三维球形障碍物规避}
-
-\subsection{优化问题}
-
-状态和控制分别为
-\begin{equation}
-  \bm x=[p_x,p_y,p_z,v,\gamma,\psi]^\mathsf{T},\qquad
-  \bm u=[\dot\psi,\dot\gamma]^\mathsf{T}.
-\end{equation}
-常速三维运动学模型为
-\begin{align}
-  \dot p_x&=v\cos\gamma\cos\psi,&
-  \dot p_y&=v\cos\gamma\sin\psi,\\
-  \dot p_z&=v\sin\gamma,&
-  \dot v&=0,&
-  \dot\gamma&=u_2,&
-  \dot\psi&=u_1.
-\end{align}
-目标位置 $\bm p_{\mathrm f}=[5,2,1]^\mathsf{T}$，并令
-\begin{equation}
-  v=\frac{\normtwo{\bm p_{\mathrm f}}}{5},\quad
-  \gamma=\operatorname{atan2}(1,\sqrt{5^2+2^2}),\quad
-  \psi=\operatorname{atan2}(2,5).
-\end{equation}
-初、末状态使用相同的 $v,\gamma,\psi$，名义时间 $T_0=5$，输入步长
-$\Delta t=0.1$，实际机动时间满足 $5.0\le T\le6.0$，且
-$|u_1|,|u_2|\le1.5$。目标权重为
-\begin{equation}
-  Q_f=\diag(1000,1000,1000,20,100,100),
-\end{equation}
-\begin{equation}
-  Q_s=\diag(0.05,0.05,0.05,0.01,0.05,0.05),
-  \qquad R=0.2I_2.
-\end{equation}
-球心为
-$\bm c=\frac{24}{49}[5,2,1]^\mathsf{T}
-=[2.44898,0.979592,0.489796]^\mathsf{T}$，物理半径 $0.18$，安全余量
-$0.04$，算法激活余量为 $0.15$。球心位于起终点线段上，故直线参考物理净空为 $-0.22$。终端投影阈值为 $5\times10^{-3}$。
-
-\subsection{仿真结果分析}
-
-当前返回解的原二次目标为 $J=1.30494$。机动时间为 $5.02108$ s，终端误差 $7.88\times10^{-6}$，精确线段净空约 $0.004997$ m，独立局部 RK4 缺陷约 $9.81\times10^{-4}$。从初始状态全程独立 RK4 积分的最小净空约 $0.00366$ m，终端误差约 $5.97\times10^{-5}$。
-
-当前控制变化能量约为 0.145，轨迹采用平缓的单侧绕行。三维图的第四面板使用起终连线方向的轴向坐标与到该轴的径向距离，避免相机视角遮挡真实绕行偏离；它是对实际积分节点的坐标变换，不改变轨迹。新的窄幅绕行确实更接近障碍物，因此同时展示控制、净空及独立积分检查，不能仅凭图形判断安全。结果是有限维参数化下经过指定检查的局部改善解，不声称全局最优或任意初值收敛。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/obstacle_3d.png}
-  \caption{三维球障碍物：当前轨迹、实际控制、独立净空及轴向/径向视图}
-\end{figure}
-
-\section{反应器浓度误差调节}
-
-\subsection{优化问题}
-
-状态 $x$ 是归一化浓度误差，控制 $u$ 是调节指令。线性模型为
-\begin{equation}
-  \dot x=-0.30x+0.02u,\qquad
-  x(0)=4,\quad x_{\mathrm f}=0,\quad
-  T=15,\quad\Delta t=0.3,\quad |u|\le1.
-\end{equation}
-\code{QuadraticCost\_fft} 实现的目标为
-\begin{equation}
-  J=100x_N^2+
-  \sum_{k=0}^{N-2}\left(x_k^2+u_k^2\right)\Delta t,
-\end{equation}
-即 $Q_f=200,Q_s=2,R=2$。求解器使用
-\code{penalty_free_time_ddp}，并要求末端附近的 $|x|$ 序列不再增长、已接受目标严格递减。
-
-\subsection{仿真结果分析}
-
-目标由 $43.04928$ 降至 $43.02433$，下降 $0.05797\%$；虽然相对改善不大，但终端误差达到
-$0.0313922<0.04$。算法接受 3 个迭代、拒绝 10 个候选，停止原因为 trial cost 变化低于阈值；控制无越界，RK4 缺陷为 $0.0157396$。
-该结果说明主要调节作用来自系统本身的稳定衰减，优化控制只提供小幅额外改善，因此不能仅用目标下降百分比评价该例。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/reactor_regulation.png}
-  \caption{反应器浓度误差调节：状态衰减、控制和严格已接受代价}
-\end{figure}
-
-\section{柔性安装振动抑制}
-
-\subsection{优化问题}
-
-状态 $\bm x=[q,\dot q]^\mathsf{T}$ 分别为位移和速度，控制 $u$ 为驱动指令：
-\begin{equation}
-  \dot{\bm x}=
-  \begin{bmatrix}
-    0&1\\-1&-0.4
-  \end{bmatrix}\bm x+
-  \begin{bmatrix}0\\0.2\end{bmatrix}u.
-\end{equation}
-边界、约束和权重为
-\begin{equation}
-  \bm x_0=[1.2,0]^\mathsf{T},\quad
-  \bm x_{\mathrm f}=[0,0]^\mathsf{T},\quad
-  T_0=15,\quad\Delta t=0.3,\quad |u|\le2,
-\end{equation}
-\begin{equation}
-  Q_f=\diag(200,60),\quad
-  Q_s=\diag(2,0.5),\quad R=0.5.
-\end{equation}
-\code{free_time_pddp} 同时调整控制序列和标量终端时间。
-
-\subsection{仿真结果分析}
-
-目标由 $22.8159$ 降至 $4.09081$，下降 $82.070\%$；34 次迭代后终端误差为
-$0.00218775<0.01$，控制越界为零。状态曲线显示振动幅值逐步衰减，控制在前期提供主要阻尼作用，后期趋近零。
-独立 RK4 缺陷为 $0.0591426$，明显大于线性点质量算例，说明较粗的 $\Delta t=0.3$ 对振荡系统造成可见的 Euler/RK4 离散差异；使用结果时应同时报告这一数值误差。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/vibration_regulation.png}
-  \caption{柔性安装振动抑制：状态、控制、自由时间与代价变化}
-\end{figure}
-
-\section{倒立摆摆起}
-
-\subsection{优化问题}
-
-状态 $\bm x=[\theta,\omega]^\mathsf{T}$，控制 $u$ 为力矩。参数
-$m=1\,\mathrm{kg}$、$l=1\,\mathrm m$、$g=9.81\,\mathrm{m/s^2}$、阻尼 $b=0.1$，动力学为
-\begin{equation}
-  \dot\theta=\omega,\qquad
-  \dot\omega=
-  \frac{mgl\sin\theta+u-b\omega}{ml^2}.
-\end{equation}
-边界与约束为
-\begin{equation}
-  \bm x_0=[\pi,0]^\mathsf{T},\quad
-  \bm x_{\mathrm f}=[0,0]^\mathsf{T},\quad
-  T=5,\quad\Delta t=0.05,\quad |u|\le10.
-\end{equation}
-目标权重为
-\begin{equation}
-  Q_f=\diag(100,10),\quad
-  Q_s=\diag(1,0.1),\quad R=0.1.
-\end{equation}
-角度是周期变量，因此统一指标层使用
-\begin{equation}
-  e_T=
-  \sqrt{
-    \operatorname{wrap}_{[-\pi,\pi)}
-    (\theta_N-\theta_{\mathrm f})^2+
-    (\omega_N-\omega_{\mathrm f})^2
-  }.
-\end{equation}
-该自定义终端误差由 \code{problem.terminal_error_function} 提供；算例不再手工修改
-\code{solution.success} 或 \code{solution.status}。
-
-\subsection{仿真结果分析}
-
-目标由 $518.1542$ 降至 $6.38557$，下降 $98.768\%$。周期角度终端误差为
-$2.14796\times10^{-6}$，远低于 $0.01$；控制越界为零。82 次迭代形成先注入能量、再制动捕获直立平衡的控制序列。
-RK4 缺陷为 $0.0337196$，反映强非线性摆起过程中 Euler 离散与高精度积分的差异。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/pendulum.png}
-  \caption{倒立摆摆起：周期角度状态、力矩与目标历史}
-\end{figure}
-
-\section{非线性热过程调节}
-
-\subsection{优化问题}
-
-状态 $x$ 为归一化温度偏差，$u$ 为带符号的加热/冷却指令：
-\begin{equation}
-  \dot{x}=-0.25x-0.03x^3+0.60u,
-\end{equation}
-\begin{equation}
-  x_0=2,\quad x_{\mathrm f}=0.032535,\quad
-  T=15,\quad\Delta t=0.3,\quad |u|\le1.5.
-\end{equation}
-目标权重 $Q_f=120,Q_s=2.5,R=0.25$，即
-\begin{equation}
-  J=60(x_N-0.032535)^2+
-  \sum_{k=0}^{N-2}
-  \left(1.25(x_k-0.032535)^2+0.125u_k^2\right)\Delta t.
-\end{equation}
-三次项表示温差较大时增强的被动散热；控制正负分别表示加热和冷却。该例定义 15 秒无执行器输入的被动冷却计划。对 $u_k=0$，离散模型为
-\begin{equation}
-  x_{k+1}=x_k+0.3\left(-0.25x_k-0.03x_k^3\right),
-  \qquad k=0,\ldots,49,
-\end{equation}
-由 $x_0=2$ 递推得到 $x_{50}=0.0325349083$，公开目标
-$0.032535$ 是该模型预测值保留六位小数后的结果。
-
-\subsection{仿真结果分析}
-
-初始和返回目标均为 $22.88081$，严格历史最优解为零执行器输入；终端误差为
-$9.17\times10^{-8}<5\times10^{-5}$，控制越界为零，RK4 缺陷为 $0.0184046$。
-温度偏差按非线性散热规律平滑衰减并在图形分辨率下与目标重合。试探代价变化在第 198 次达到停止阈值，返回严格历史最优轨迹，并报告 \code{converged_by_cost_change}。这说明求解流程达到其实现的代价变化判据，但仍不等同于一阶驻点证明。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/thermal_regulation.png}
-  \caption{非线性热调节：温差、热指令、目标历史和绝对误差}
-\end{figure}
-
-\section{带下界的储能管理}
-
-\subsection{优化问题}
-
-状态 $x$ 为归一化储能水平，$u$ 为带符号充放电指令：
-\begin{equation}
-  \dot{x}=-0.03x+0.08u-0.005.
-\end{equation}
-参数和约束为
-\begin{equation}
-  x_0=0.65,\quad x_{\mathrm f}=0.353,\quad
-  T=15,\quad\Delta t=0.3,\quad
-  |u|\le0.8,\quad x\ge0.25.
-\end{equation}
-状态下界采用 DDPACK 的正可行约定
-\begin{equation}
-  G(x)=x-0.25\ge0.
-\end{equation}
-目标权重 $Q_f=160,Q_s=3,R=0.30$，即
-\begin{equation}
-  J=80(x_N-0.353)^2+
-  \sum_{k=0}^{N-2}
-  \left[
-    1.5(x_k-0.353)^2+0.15u_k^2
-  \right]\Delta t.
-\end{equation}
-该例定义的是无外部充放电时的被动放电储备计划。对 $u_k=0$，Euler 离散模型为
-\begin{equation}
-  x_{k+1}=0.991x_k-0.0015,\qquad k=0,\ldots,49,
-\end{equation}
-因此解析递推给出 $x_{50}=0.3530032229$；公开目标 $0.353$ 是这一计划值保留三位小数后的结果。
-
-\subsection{仿真结果分析}
-
-终端状态为 $0.3530032229$，终端误差仅
-$3.22292\times10^{-6}<5\times10^{-5}$；状态下界和控制上界违反量均为零，RK4 缺陷为
-$3.29760\times10^{-5}$。归档目标为 $15.60931$，零控制初始轨迹是唯一严格接受的轨迹，随后 85 个候选被拒绝，并以
-\code{trial_cost_change_below_tolerance} 停止。
-因此，本例验证的是“被动放电按计划抵达储备水平并始终满足下界”，不是主动充放电经济调度基准；零控制是场景定义的一部分，不能被描述为算法发现了复杂的充放电策略。
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.96\textwidth]{figures/energy_storage.png}
-  \caption{储能管理：储能水平、控制、目标历史和下界余量}
-\end{figure}
-
-\section{正式示例数值汇总}
-
-下表来自固定随机种子的正式运行，原始结果位于
-运行 \code{run_publication_examples} 指定的输出目录。
-运行时间依赖机器与 MATLAB 状态；“迭代”列为记录的实际迭代数。
-
-{\small
-\begin{longtable}{p{0.22\textwidth}rrrrr}
-\toprule
-示例 & $J_0$ & $J_f$ & $\eta_J$ & $e_T$ & 迭代\\
-\midrule
-\endhead
-二维点质量 & 1031.15 & 22.2084 & 97.85\% & $1.22{\times}10^{-4}$ & 20\\
-终端缺陷轨迹 & 2582.98 & 22.0920 & 99.14\% & $3.15{\times}10^{-7}$ & 30\\
-二维几何安全 & 121.742 & 21.6601 & 82.21\% & $1.75{\times}10^{-6}$ & 8+重启\\
-三维几何安全 & 6601.43 & 1.30494 & 99.98\% & $7.88{\times}10^{-6}$ & 6+重启\\
-反应器调节 & 43.0493 & 43.0243 & 0.058\% & $3.14{\times}10^{-2}$ & 13\\
-振动调节 & 22.8159 & 4.09081 & 82.07\% & $2.19{\times}10^{-3}$ & 34\\
-倒立摆 & 518.154 & 6.38557 & 98.77\% & $2.15{\times}10^{-6}$ & 82\\
-热调节 & 22.8808 & 22.8808 & 0\% & $9.17{\times}10^{-8}$ & 198\\
-储能管理 & 15.6093 & 15.6093 & 0\% & $3.22{\times}10^{-6}$ & 86\\
-\bottomrule
-\end{longtable}
-}
-
-\input{dual_language.tex}
-
-\chapter{自动测试与验证指标}
-
-\section{测试分层}
-
-\begin{longtable}{p{0.21\textwidth}p{0.69\textwidth}}
-\toprule
-层级 & 主要内容\\
-\midrule
-\endhead
-单元测试 &
-算法 ID 唯一性、旧名称映射、约束符号、输入校验、保存/加载、状态转移导数、时间重建、三维 clearance、线段穿障检测、缺陷定位和隐藏绘图。\\
-集成测试 &
-六个稳定算法及正式轨迹、热过程和储能示例的端到端运行。\\
-回归测试 &
-关键目标函数、终端误差、净空和运行结果保持在已记录范围内。\\
-发布验证 &
-干净副本中的示例、测试、元数据、许可证和命名范围检查。\\
-\bottomrule
-\end{longtable}
-
-\section{数值稳定性与失败回滚}
-
-六个维护算法不再显式求逆。控制方向的多个右端一起求解，先对称化
-$H=(Q_{uu}+Q_{uu}^{\mathsf T})/2$，令 $s=\max(1,\|H\|_\infty)$。
-最多尝试 12 个系统：先用原矩阵，再依次增加 $10^{-8}s$ 至 $10^2s$ 的对角阻尼。
-候选系统必须正定，倒条件数估计至少为 $10^{-12}$，解及残差均需有限，并满足
-\[
- \|(H+\lambda I)z-b\|_\infty\le
- 10^{-10}\max(1,\|H+\lambda I\|_\infty\|z\|_\infty+\|b\|_\infty).
-\]
-MATLAB 使用反斜杠、C++ 使用带主元 LU 求解；Cholesky 用于正定性检查。
-有阻尼时，价值递推也使用该控制 Hessian；所报告物理目标不变。
-这不保证整个非线性问题凸化或全局收敛，模型仍需提供正确导数。
-
-标量时间曲率为非有限值或绝对值小于 $10^{-18}$ 时停止，不能把零曲率变成虚构的时间方向。
-原 Newton 公式允许的有限负曲率仍保留。航点算法原有 LM 正定性重试限制为每轮最多 80 次；
-每次重试重置段索引及终端导数，只有预期的非正定性才触发重试。
-
-更新前保存具有有限状态、控制、时间和目标的名义解。反向求解失败、控制或 rollout 非有限、
-候选目标溢出时回滚到该解；惩罚分支返回其严格历史最优名义解。
-如果初始化就没有有限名义解，直接抛出错误。
-已知数值失败返回 \code{success=false} 和 \code{numerical_failure}；
-模型回调的编程错误继续抛出，不会被伪装成数值停止。几何后处理不会覆盖致命数值失败。
-
-\begin{description}[leftmargin=1.5em]
- \item[\code{converged}] 明确的停止规则与独立物理检查同时通过。
- \item[\code{feasible_not_converged}] 物理检查通过，但未满足求解器停止规则。
- \item[\code{numerical_failure}] 已知数值故障导致停止，诊断保留具体原因。
- \item[\code{failed_checks}] 返回解没有通过独立物理检查。
-\end{description}
-两个实现分别公开物理检查与停止规则的通过标志；有限轨迹、目标改善或迭代预算耗尽都不单独表示收敛。
-代价变化停止也不等同于一阶驻点证明。旧 MATLAB 原始结果缺少停止字段时仍有兼容路径，六个维护算法均已显式报告停止信息。
-
-诊断包含线性求解次数、正则化次数、最大阻尼、反向重试次数及失败原因。
-测试覆盖奇异/不定/病态系统、非有限输入、时间奇异、预算耗尽、80 次重试上限、
-非有限状态与目标溢出回滚，以及编程错误传播；没有放宽既有终端、净空或跨语言容差。
-详细契约见 \code{docs/NUMERICAL_ROBUSTNESS.rst}。
-
-\section{独立导数核对与模型回归}
-
-离线接口 \code{ddpack.checkDerivatives} 和 C++ 的
-\code{check_derivatives}。它们由使用者显式调用，不插入优化迭代。
-函数值的维数、实数性与有限性先单独检查；不能仅因差分两侧有限就认为中心测试点有效。
-对第 $j$ 个输入分量采用
-\[
- \widehat D_{ij}=\frac{g_i(z+\delta_j e_j)-g_i(z-\delta_j e_j)}{2\delta_j},
- \qquad \delta_j=\epsilon\max(1,|z_j|).
-\]
-Hessian 由一阶梯度的中心差分核对，另检查混合导数的两个方向和对称性。
-逐分量接受条件为
-\[
- \frac{|D_{ij}-\widehat D_{ij}|}
- {10^{-7}+5\times10^{-6}\max(|D_{ij}|,|\widehat D_{ij}|)}\le1.
-\]
-
-MATLAB 核对所选算法的离散 Euler 状态/控制导数，以及适用的归一化时间导数、终端与运行代价导数、约束状态和控制梯度。
-C++ 核对自主物理时间模型的动力学、代价和约束状态梯度；原生接口不提供独立时间或约束控制梯度回调，报告明确列出这些未覆盖项。
-
-九个正式模型分别取三个非零状态/控制测试点，并使用 $10^{-4},10^{-5},10^{-6}$ 三个差分宽度，
-每语言共 81 组。MATLAB 的 1755 项、C++ 的 1314 项检查均通过；这些计数包含函数值契约、导数差分和对称性检查。
-最大容差比约 0.10842。两语言测试坐标逐项核对，不能把原生物理时间导数与 MATLAB 离散时间矩阵的数值误差直接当作同量纲比较。
-
-反例检测错误导数、维数错误、非有限输出、回调异常和仅中心点无效的函数；
-非可分双控制代价验证非零混合 Hessian。约束梯度在可行域内外均有测试。
-\code{experiments/derivative_results} 保存每项记录、坐标和参数，Python 校验器核对 162 个源码哈希；
-重复记录、错误源码绑定和不一致坐标的反向测试均被拒绝。
-
-\begin{lstlisting}
-p = ddpack.problems.linearRegulation();
-r = ddpack.checkDerivatives(p,[0.3;-0.2],0.15, ...
-    'Algorithm','free_time_pddp', ...
-    'TimeScale',1.7,'IntegrationStep',0.037);
-disp(struct2table(r.checks));
-assert(r.success);
-\end{lstlisting}
-
-这是指定点与差分宽度下的局部数值一致性检查，不证明全域导数正确、物理模型正确或优化器收敛。
-跨越非光滑点或模型定义域边界时应检查报告并调整测试点；没有核对裁剪、启发式修正、整个优化迭代或未使用的动力学二阶导数。
-详细范围与复现命令见 \code{docs/DERIVATIVE_VALIDATION.rst}。
-
-\section{运行代价检查与有限名义快照}
-航点分支在完整累计目标后检查整条轨迹并保存名义快照，避免逐节点重复执行全轨迹扫描。
-后续更新发生数值失败时，回退到已经完整验证的有限名义解。
-当前九例双语言性能数据与复现方法见 \code{experiments/README.rst}；耗时只描述记录机器上的实现。
-
-\section{成功判据}
-
-统一结果只有同时满足以下条件才把 \code{success} 设为 true：
-\begin{align}
-  e_0 &\le \varepsilon_0,\\
-  e_T &\le \varepsilon_T,\\
-  v_{\mathrm{state}} &\le \varepsilon_G
-  \quad\text{或该指标不适用},\\
-  v_{\mathrm{control}} &\le \varepsilon_G,\\
-  d_{\mathrm{Euler}} &\le \varepsilon_{\mathrm{dyn}},\\
-  d_{\mathrm{RK4}} &\le \varepsilon_{\mathrm{RK4}}
-  \quad\text{或仅报告},\\
-  c_{\min} &\ge-\varepsilon_G
-  \quad\text{或该指标不适用},\\
-  J_{\mathrm{returned}}&\le J_{\mathrm{initial}}(1+10^{-10})
-  \quad\text{当要求代价下降时}.
-\end{align}
-
-此外还要求所有数值有限、矩阵维度正确、时间严格递增，且底层求解器没有返回错误标志。
-状态约束覆盖所有节点（含终点），终点使用最后一个有效保持控制。
-对于 $G(x,u,\Delta t)=\Delta t\,g(x,u)$ 的阶段接口，验收使用 $G(x,u,1)$，避免小步长掩盖物理违反量。
-约束输出必须为非空、有限实数向量，各节点分量数一致；回调异常保留原始原因。
-不同物理量的尺度仍由模型作者选择，统一容差不自动完成量纲归一化。
-
-Euler 和 RK4 必须完成全部区间诊断；\code{complete}、已完成与预期区间数、失败区间及异常标识/消息保存在 \code{metadata.defect_diagnostics}。
-未计算项保留 NaN，含缺失项的最大缺陷为 $\infty$，不能用前缀的有限值代替全程最大值。
-即使 RK4 容差设为 $\infty$，诊断异常也使 \code{success=false}。反例和复现命令见 \code{docs/ACCEPTANCE_VALIDATION.rst}。
-
-这些局部诊断不等价于从初始状态出发的全程连续模型回放。
-摆和热过程的独立名义回放曾超过终端容差，离散求解成功不能据此推断连续终点满足要求；连续应用需独立回放并细化重求。
-当前材料不提供覆盖任意初值、目标、障碍和网格的稳健性结论。
-
-航点和自由时间 PDDP 在预算退出时也重新计算返回轨迹的目标；\code{objective} 与 \code{raw.returned_cost} 对应实际状态、控制和物理时间。
-迭代历史保留原记录，最后一项可能与预算退出后的目标不同；最后更新的目标溢出时回退到完整有限名义解并报告数值失败。
-代价验收比较返回目标和原始初值目标，不用两项历史代价替代。
-
-自定义 \code{minimum_time}/\code{maximum_time} 仅由二维、三维几何算法支持；其余四个算法收到这些参数会明确拒绝。
-几何默认范围为 $[\max(T_0-20,5),T_0+7]$ s，需与用户提供的单边界共同满足次序要求；自由时间射击仍要求显式提供双边界。
-验收再次检查实际返回时长，\code{time_bound_violation} 以秒报告超界量；即使求解器报告收敛，超界也不能成功。
-三项修复的策略、反例与复现命令见 \code{docs/RETURN_REFINEMENT_TIME.rst}。
-
-\section{已有测试证据}
-
-当前代码的完整测试运行记录为
-\[
-  100\ \text{项测试},\qquad
-  100\ \text{项通过},\qquad
-  0\ \text{项失败}.
-\]
-2026-11-16 的正式验证中，九个正式示例、100 项 MATLAB 测试和八组 CTest 通过；其中含 11 项约束与诊断验收测试及 14 项返回目标、细化策略与时间边界测试。
-C++ 已从发行源码编译，并通过对应反例；导数审计重新运行并通过 3069 项检查。
-几何主阶段可停止于无下降方向，最终可行解依赖显式启用的射击阶段。
-
-\code{TestDocumentation.m} 检查本 LaTeX 源文件、PDF、六个稳定算法 ID、正式运行命令及仓库首页。仓库首页采用官方模板要求的 \code{README.md}，并保留扩展说明 \code{README.rst}；
-
-\chapter{结果查看与故障排查}
-
-\section{输出文件}
-
-每个正式示例通常生成：
-
-\begin{longtable}{p{0.28\textwidth}p{0.60\textwidth}}
-\toprule
-文件 & 用途\\
-\midrule
-\endhead
-\code{trajectory.png/pdf} & 轨迹、状态、控制和收敛图。\\
-\code{summary.txt} & 人类可读的单算例结果摘要。\\
-\code{metrics.csv/json} & 成功标志、终端误差、约束违反、缺陷、净空和运行时间。\\
-\code{defect_diagnostics.csv/json} & 每个时间步和状态分量的动力学缺陷。\\
-\code{solution.mat} & 统一结果结构。\\
-\code{config.json} & 示例、算法、随机种子、模型说明和单位。\\
-\code{environment.txt} & DDPACK、MATLAB、系统和时间戳。\\
-\code{run.log} & 底层求解器输出。\\
-\bottomrule
-\end{longtable}
-
-\section{重新加载和绘图}
-
-\begin{lstlisting}
-solution = ddpack.load( ...
-    fullfile(resultFolder, 'solution.mat'));
-
-disp(solution.success)
-disp(solution.objective)
-disp(solution.terminal_error)
-disp(solution.metadata.metrics)
-
-ddpack.plot(solution)
-\end{lstlisting}
-
-\section{常见问题}
-
-\begin{description}[style=nextline,leftmargin=2em]
-  \item[\code{Undefined function or variable}]
-  先把 \code{tools} 加入路径，再运行
-  \code{setup_ddpack('IncludeExamples',true)}。
-
-  \item[\code{failed_checks}]
-  不要只看底层 solver error。依次检查
-  \code{terminal_error}、控制/状态违反量、Euler 缺陷、RK4 缺陷、净空和代价下降。
-  \item[\code{feasible_not_converged}]
-  独立数值检查已通过，但底层求解器明确报告尚未收敛，例如达到最大迭代次数。可以把轨迹描述为“数值可行”，但不能写成“算法收敛”；应增加迭代、重新缩放模型或启用有记录的终端投影后再验证。
-
-  \item[输出目录已存在]
-  DDPACK 为保护证据拒绝覆盖。更换新目录或不传
-  \code{OutputDir}，让程序自动生成时间戳目录。
-
-  \item[无界面环境绘图失败]
-  使用 \code{Visible=false}，并确认 MATLAB 能创建不可见 figure 且输出目录可写。
-
-  \item[几何算法返回正净空是否等于安全证明]
-  不是。它只说明离散轨迹线段对指定圆/球的数值 clearance 为正。
-
-  \item[旧名称警告]
-  把 \code{pddp}、\code{c_pddp}、\code{mspddp}、
-  \code{cbf_mspddp_*}、\code{fft_cddp}
-  替换为当前公共 ID。
-\end{description}
-
-\chapter{自定义问题开发清单}
-
-\section{建模步骤}
-
-\begin{enumerate}[leftmargin=2.4em]
-  \item 明确每个状态和控制的物理意义、单位和维数。
-  \item 实现连续动力学 \code{F}。
-  \item 实现所选算法需要的
-  \code{Phi}、\code{beta/Beta}、\code{theta/gamma}。
-  \item 实现代价及一阶、二阶导数。
-  \item 把所有约束统一为 $G\ge0$ 可行。
-  \item 设置具有物理意义的终端误差、约束、Euler 和 RK4 容差。
-  \item 先用 \code{QuickMode=true} 做冒烟测试。
-  \item 检查状态、控制、代价、缺陷和约束，而不是只看一张轨迹图。
-  \item 固定随机种子并保存配置、环境和结果。
-\end{enumerate}
-
-\section{线性模型模板}
-
-对于
-\[
-  \dot{\bm{x}}=A\bm{x}+B\bm{u}+\bm{b},
-\]
-可直接使用：
-
-\begin{lstlisting}
-problem = struct();
-problem.name = 'my_linear_problem';
-problem.x0 = [1; 0];
-problem.xf = [0; 0];
-problem.tf = 15;
-problem.dt = 0.3;
-problem.dynamics = PointMassDynamics(A, B, drift);
-problem.cost = QuadraticCost(Qf, Qs, R);
-problem.u_max = umax;
-problem.terminal_tolerance = 0.01;
-
-options = ddpack.Options( ...
-    'Algorithm', 'free_time_pddp', ...
-    'MaxIterations', 80);
-
-solution = ddpack.solve(problem, options);
-\end{lstlisting}
-
-\section{发布或论文使用注意}
-
-\begin{itemize}[leftmargin=2em]
-  \item 报告完整公共算法名和 ID，不只写历史缩写。
-  \item 使用“实现变体”“受某理论结构启发”等准确表述。
-  \item 不把 \code{terminal_defect_pddp} 宣称为完整多重射击。
-  \item 不把几何修正算法宣称为标准 Lie 导数 CBF 或形式化安全证明。
-  \item 不把 \code{penalty_free_time_ddp} 宣称为 FFT 算法或完整增广 Lagrangian 方法。
-  \item 同时报告终端误差、动力学缺陷、约束违反和净空，而不是只报告目标函数。
-\end{itemize}
-
-\backmatter
-
-\chapter*{附录 A：算法 ID 速查}
-\addcontentsline{toc}{chapter}{附录 A：算法 ID 速查}
-
-\begin{longtable}{p{0.31\textwidth}p{0.21\textwidth}p{0.36\textwidth}}
-\toprule
-公共 ID & 旧名称 & 最适合的已验证任务\\
-\midrule
-\endhead
-\code{free_time_pddp} & \code{pddp} & 线性/振动调节，单标量自由时间。\\
-\code{waypoint_pddp} & \code{c_pddp} & 航点、倒立摆、二维点质量。\\
-\code{terminal_defect_pddp} & \code{mspddp} & 三状态曲线机动。\\
-\code{geometric_safety_pddp_2d} & \code{cbf_mspddp_2d} & 二维圆形障碍物。\\
-\code{geometric_safety_pddp_3d} & \code{cbf_mspddp_3d} & 三维球形障碍物。\\
-\code{penalty_free_time_ddp} & \code{fft_cddp} & 反应器、热过程、储能和状态下界。\\
-\bottomrule
-\end{longtable}
-
-\chapter*{附录 B：完整正式运行命令}
-\addcontentsline{toc}{chapter}{附录 B：完整正式运行命令}
-
-\begin{lstlisting}
-repo = 'path/to/DDPACK';
-addpath(fullfile(repo, 'tools'));
-setup_ddpack('IncludeExamples', true);
-
-summary = run_publication_examples( ...
-    'Visible', false, ...
-    'QuickMode', false);
-
-benchmark = run_benchmarks;
-results = run_all_tests;
-\end{lstlisting}
-
-\vfill
 \begin{center}
-\color{gray}
-本说明书依据 DDPACK 1.1.0 候选代码实现整理。\\
-代码行为、公共注册表和独立数值诊断优先于历史名称与早期注释。
+  {\huge\bfseries DDPACK User Manual / 用户手册\par}
+  \vspace{.8em}
+  Feiran Xia, Beijing Institute of Technology / 夏斐然，北京理工大学
+
+  MATLAB and C++ \enspace | \enspace DDPACK 1.1.0
+
+  \hyperlink{en}{English} \enspace | \enspace \hyperlink{zh}{简体中文}
 \end{center}
+\noindent The manual covers the standard cases and public interfaces used for the SoftwareX submission.\\
+本手册介绍 SoftwareX 论文使用的标准算例及公共接口。
+
+\manualpart{en}{English Manual}
+\subheading{Contents}
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=*]
+\item \hyperlink{en1}{Introduction}
+\item \hyperlink{en2}{Repository Structure}
+\item \hyperlink{en3}{Installation and Environment Setup}
+\item \hyperlink{en4}{Quick Start}
+\item \hyperlink{en5}{Optimal Control Problem Definition}
+\item \hyperlink{en6}{Solvers and Interfaces}
+\item \hyperlink{en7}{Solver Parameters}
+\item \hyperlink{en8}{Solving Custom Optimal Control Problems}
+\item \hyperlink{en9}{Examples and Reproducibility}
+\item \hyperlink{en10}{Outputs and Post-processing}
+\item \hyperlink{en11}{Troubleshooting}
+\end{enumerate}
+\end{multicols}
+\manualsection{en}{1}{Introduction}
+DDPACK is a MATLAB and C++ toolbox for selected smooth, finite-horizon nonlinear optimal-control problems. Use it to compute a state and control trajectory from a model, an initial condition, a terminal target, and a cost. The two implementations run independently. The native library uses C++17 and Eigen. It needs neither MATLAB Runtime nor a MATLAB license.
+
+Choose a solver compatible with the model and constraints, define the problem, check the derivatives at a representative point, solve, and inspect the status and constraint metrics. The six methods in \hyperlink{en6}{Section 6} are local variants of differential dynamic programming. Their output describes the computed trajectory and its numerical checks. Global optimality, real-time performance, and safety certification lie outside the verification scope. A smooth static nonlinear program requires a solver designed for that class of problem.
+
+\manualsection{en}{2}{Repository Structure}
+\begin{description}
+\item[\code{matlab/src/+ddpack/}] Public MATLAB functions, including \code{solve}, \code{Options}, \code{checkDerivatives}, \code{save}, \code{load}, and \code{plot}.
+\item[\code{matlab/src/algorithms/}] Solver variants. \code{matlab/src/dynamics/}, \code{matlab/src/costs/}, and \code{matlab/src/constraints/} contain model classes.
+\item[\code{matlab/tools/}] Path setup, test entry point, derivative audit, and MATLAB reference export.
+\item[\code{matlab/examples/}] The nine standard examples and their runner. Historical and experimental examples are under \code{matlab/examples/experimental/}.
+\item[\code{matlab/tests/}, \code{matlab/benchmarks/}] Automated tests, benchmark scripts, and the cross-language comparison driver.
+\item[\code{cpp/include/ddpack/}, \code{cpp/src/}] Public C++ headers and library sources. The algorithm branches are in \code{cpp/src/solver.cpp}.
+\item[\code{cpp/examples/}, \code{cpp/tests/}, \code{cpp/benchmarks/}] Native example factory and runner, CTest sources and reference data, and the timing driver.
+\item[\code{CMakeLists.txt}, \code{cpp/cmake/}] Native build, test registration, and installed package configuration.
+\item[\code{experiments/}, \code{docs/}] Measurement and validation records, reproduction scripts, and technical notes.
+\end{description}
+
+\manualsection{en}{3}{Installation and Environment Setup}
+Clone the repository. For the reported SoftwareX configurations, use the commit identified in the paper and record the revision you ran.
+\begin{lstlisting}
+git clone https://github.com/FR-Xia/DDPACK.git
+cd DDPACK
+git rev-parse HEAD
+\end{lstlisting}
+
+\subheading{MATLAB}
+The standard examples were verified with MATLAB R2023b and use base MATLAB. From the repository root, add \code{matlab/tools} and call \code{setup_ddpack}. Set \code{IncludeExamples} to expose the example functions and \code{IncludeBenchmarks} to expose \code{run_benchmarks} and \code{run_language_comparison}. Setup affects the current MATLAB session. The quick start below checks the installation by solving an example. Run \code{run_all_tests} for the automated suite.
+
+\subheading{C++}
+Use CMake 3.20 or newer, a C++17 compiler, and Eigen 3.4 or newer. On Ubuntu, Eigen is available as \code{libeigen3-dev}. If CMake cannot locate Eigen, pass \code{-DDDPACK_EIGEN_DIR=/path/to/eigen} to the configure command. This directory must contain \code{Eigen/Core}. CMake performs no dependency downloads.
+\begin{lstlisting}
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel 2
+ctest --test-dir build -C Release --output-on-failure
+\end{lstlisting}
+
+In PowerShell with Visual Studio 2022, use the following configure command and the same build and test commands. The executable is then \code{build/Release/ddpack_examples.exe}.
+\begin{lstlisting}
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T host=x64
+\end{lstlisting}
+
+\manualsection{en}{4}{Quick Start}
+Run the planar point-to-point transfer in both implementations. The position starts at $(0,0)$ and targets $(5,2)$ m in 5 s. The dynamics are $\dot p_x=1$ and $\dot p_y=u$, with $|u|\le2$ m/s. The example sets \code{tf=5}, \code{dt=0.05}, and uses \code{waypoint_pddp} with no intermediate waypoint. Pass a new output path on each run.
+
+\subheading{MATLAB}
+Run this from the repository root. The example saves the result and diagnostic files to the chosen directory. Change \code{Visible} to \code{true} and omit the final \code{close(h)} to inspect the plot interactively.
+\begin{lstlisting}
+addpath('matlab/tools');
+setup_ddpack('IncludeExamples',true);
+out = fullfile(pwd,'artifacts','manual-planar');
+p = example_planar_point_mass_trajectory( ...
+    'OutputDir',out,'Visible',false,'QuickMode',false);
+s = ddpack.load(fullfile(p.output_dir,'solution.mat'));
+disp(s.status);
+disp(s.terminal_error);
+disp(s.objective);
+disp(s.time(end));
+assert(s.success,s.message);
+h = ddpack.plot(s,'Visible',false);
+close(h);
+\end{lstlisting}
+
+\subheading{C++}
+With a single-configuration Unix build:
+\begin{lstlisting}
+./build/ddpack_examples planar artifacts/manual-native
+\end{lstlisting}
+
+On Windows PowerShell, use \code{./build/Release/ddpack_examples.exe} in place of the executable above. The example prints the terminal error, cost, and outcome, and writes the results under the case subdirectory \code{planar}. Check \code{metrics.json} and plot \code{states.csv} against \code{time.csv} using the tool of your choice. To learn how to set model parameters directly, see \hyperlink{en8}{Section 8}.
+
+\manualsection{en}{5}{Optimal Control Problem Definition}
+Let $x_k\in\mathbb{R}^{n_x}$ and $u_k\in\mathbb{R}^{n_u}$ be column vectors. With $N$ nodes, a single-segment problem uses $N-1$ active piecewise-constant inputs and Euler steps of physical length $h$. A common objective and transition are
+\[
+x_{k+1}=x_k+h f(x_k,u_k),\qquad
+J=\phi(x_{N-1},x_\star)+\sum_{k=0}^{N-2}h\,\ell(x_k,u_k;x_\star).
+\]
+Here $x_\star$ is the terminal target and $e_k=x_k-x_\star$. With terminal weight $Q_f$, running state weight $Q_s$, and input weight $R$, the built-in quadratic costs use $\phi=\frac12 e_{N-1}^{\mathsf T}Q_fe_{N-1}$ and $\ell=\frac12(e_k^{\mathsf T}Q_se_k+u_k^{\mathsf T}Ru_k)$. Use $n_x$-by-$n_x$ state weights and an $n_u$-by-$n_u$ input weight. The penalty free-time variant includes elapsed time in its objective. Waypoint and geometric variants add their own terms or tests.
+
+\begin{itemize}
+\item Supply \code{x0}, \code{xf}, \code{tf}, \code{dt}, \code{dynamics}, \code{cost}, and \code{u_max} on the MATLAB problem struct. In C++, use \code{Problem}, with \code{target} in place of \code{xf}; \code{tf} and \code{dt} have defaults. In both, the initial and target columns have $n_x$ entries, and each input has a positive symmetric magnitude bound in \code{u_max}. The terminal target enters the cost and can be checked against a terminal tolerance. The default error is the Euclidean norm of the terminal-state difference. Override it with \code{terminal_error_function} (MATLAB) or \code{terminal_error} (C++), for example to wrap an angular error.
+\item The supported state constraint convention is $G_j(x,u)\ge 0$. The free-time PDDP and penalty free-time variants use state gradients for the local penalty correction. Supply a MATLAB constraint object or object array for a nonempty \code{constraints} field. MATLAB constraint methods receive the step and may return step-weighted quantities, as in \code{StateLowerBoundConstraint}. C++ \code{Constraint::g} and \code{gx} return an unweighted scalar value and an $n_x$-component state gradient. For example, see \code{StateLowerBoundConstraint(1,0.25,1)} and \code{state_lower_bound(0,0.25,1)}. MATLAB indexing starts at one and C++ indexing at zero. Use dedicated obstacle fields for the geometric solvers.
+\item Most MATLAB branches call dynamics methods \code{F(x,u,T)}, \code{Phi(x,u,T,hN)}, \code{beta} or \code{Beta}, and \code{theta}, where \code{hN} is the normalized step. \code{F} supplies $T f(x,u)$. The discrete Jacobians have shapes $n_x\times n_x$ and $n_x\times n_u$. The penalty branch uses \code{F(x,u)}, physical-step derivative methods, and \code{QuadraticCost_fft} as its example cost contract. Match the chosen solver's calls when extending a class.
+\item MATLAB costs supply \code{phi}, \code{phi_x}, \code{phi_xx} and step-weighted \code{L} derivatives. Use the signatures in \code{QuadraticCost} or \code{QuadraticCost_fft}. Implement the time derivatives required by the chosen solver. C++ uses \code{Dynamics::f}, \code{fx} and \code{fu} in physical time. \code{Cost::running} is an unweighted autonomous density $\ell$, and \code{terminal} is $\phi$. Provide the gradients and Hessians in \code{ddpack.hpp}. The mixed block \code{running_xu} has $n_x$ rows and $n_u$ columns. The C++ solver applies the time-step factor internally.
+\end{itemize}
+
+\manualsection{en}{6}{Solvers and Interfaces}
+Call \code{ddpack.solve(p,ddpack.Options('Algorithm',id))} in MATLAB. In C++, set \code{o.algorithm} to the matching \code{ddpack::Algorithm} value and call \code{ddpack::solve(p,o)}. The MATLAB implementation for each public ID is \code{matlab/src/algorithms/<ID>.m}. All six C++ branches are in \code{cpp/src/solver.cpp}; shared numerical and geometric routines are in the same directory.
+
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+Solver ID and historical name & Supported formulation and example \\
+\midrule\endfirsthead
+\toprule
+Solver ID and historical name & Supported formulation and example \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{free_time_pddp}\newline PDDP & Free terminal time on $[15,55]$ s and local state-constraint penalties. Example: \code{vibration}. \\[2pt]
+\code{waypoint_pddp}\newline C-PDDP & Fixed duration or optional segment-time updates and first-two-state waypoint penalties. Examples: \code{planar}, \code{pendulum}. \\[2pt]
+\code{terminal_defect_pddp}\newline MSPDDP & Three states and one input. Guidance initialization, terminal-defect correction, and actual-merit backtracking. Example: \code{terminal_defect}. \\[2pt]
+\code{geometric_safety_pddp_2d}\newline CBF-MSPDDP-2D & Three-state planar kinematics $(p_x,p_y,\psi)$ with heading-rate control. Circular obstacles and optional terminal projection and refinement. Example: \code{obstacle_2d}. \\[2pt]
+\code{geometric_safety_pddp_3d}\newline CBF-MSPDDP-3D & Six-state flight kinematics $(p_x,p_y,p_z,v,\gamma,\psi)$ with input $(\dot\psi,\dot\gamma)$. Spherical obstacles and optional terminal projection and refinement. Example: \code{obstacle_3d}. \\[2pt]
+\code{penalty_free_time_ddp}\newline FFT-CDDP & Free terminal time on $[15,55]$ s, local state penalties, and a time term. Examples: \code{reactor}, \code{thermal}, \code{storage}. \\[2pt]
+\end{longtable}
+\endgroup
+
+MATLAB retains these legacy aliases: \code{pddp}, \code{c_pddp}, \code{mspddp}, \code{cbf_mspddp_2d}, \code{cbf_mspddp_3d}, \code{fft_cddp}.
+
+\subheading{Stopping and acceptance}
+The solvers stop on their internal cost-change or iteration rules. The terminal-defect and geometric branches can also stop when backtracking finds no acceptable trial. Geometric terminal projection or refinement can produce an accepted result. Read the termination reason together with the numerical status, described in \hyperlink{en10}{Section 10}. The historical MSPDDP implementation uses a forward rollout with a terminal-defect correction and has no independent shooting nodes. The historical CBF labels refer to geometric correction. The FFT-CDDP implementation uses local penalties and has no FFT operation.
+
+\manualsection{en}{7}{Solver Parameters}
+Names below are given as MATLAB / C++ pairs. Defaults refer to the public interface. Formal examples may override them.
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+Parameter & Meaning, default and scope \\
+\midrule\endfirsthead
+\toprule
+Parameter & Meaning, default and scope \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{Algorithm / algorithm} & Both default to \code{free_time_pddp}. Select from Section 6. \\[2pt]
+\code{tf, dt} & Initial duration and nominal discretization settings. MATLAB requires both; C++ defaults to 15 and 0.3 s. For most single-segment variants $N=\lfloor\texttt{tf}/\texttt{dt}\rfloor$ and $h=T/(N-1)$. Guidance uses a 0.1 s seed, so use \code{dt >= 0.1} for those branches. \\[2pt]
+\code{interval / intervals} & Penalty free-time DDP only. Number of intervals. MATLAB defaults to \code{max(2,round(tf/dt))}, and C++ to 50. The number of nodes is one greater. \\[2pt]
+\code{MaxIterations / max_iterations} & Default 80, a positive integer. MATLAB \code{QuickMode} defaults to false. \\[2pt]
+\code{Alpha / alpha} & Default 0.2. Use a value in $(0,1]$ for the update scale of standard free-time PDDP, waypoint PDDP, and penalty free-time DDP. \\[2pt]
+\code{Epsilon / epsilon, Rho / rho, UpdateEpsilon / update_epsilon} & Defaults 0.2, 0.05, 0.95. The defect and geometric variants use these values for trial-step scale, merit weighting and update scaling. Use positive scale factors and $0<\rho<1$. \\[2pt]
+\code{terminal_tolerance, constraint_tolerance, require_cost_decrease} & Defaults 0.1, $10^{-6}$, and true. They govern terminal, input/state feasibility, and objective acceptance, respectively. Use problem-specific tolerances and units. \\[2pt]
+\code{dynamics_defect_tolerance / defect_tolerance, independent_dynamics_defect_tolerance / rk4_tolerance} & Defaults $10^{-6}$ and infinity. First checks the solver-consistent Euler residual. Second is the optional local RK4 acceptance threshold. \\[2pt]
+\code{minimum_time, maximum_time} & Custom bounds apply to the two geometric solvers. MATLAB empty or C++ zero selects $\max(T_0-20,5)$ and $T_0+7$ s, respectively. Supply both bounds for MATLAB free-time refinement. \\[2pt]
+\code{terminal_projection_tolerance / projection_tolerance, terminal_projection_max_iterations / projection_max_iterations} & Geometry only. Projection is disabled by default (MATLAB empty, C++ zero tolerance); the default iteration budget is 20. Set a positive tolerance to enable it. \\[2pt]
+\code{geometric_refinement_iterations, geometric_refinement_knots, geometric_control_rate_weight, geometric_refinement_free_time} & Defaults 0, 12, 0.02 and false. A positive iteration budget enables refinement. It uses a reduced set of control points, penalizes control variation, and can optionally update the duration. \\[2pt]
+\code{montecarlo, initial_controls} & MATLAB waypoint initialization defaults to \code{montecarlo=0} for zero inputs. Native \code{initial_controls} is empty by default. Supply an $n_u\times N$ bounded array for repeatable waypoint or free-time PDDP solves. Guidance branches build their own seeds. \\[2pt]
+\end{longtable}
+\endgroup
+
+Control regularization and its retry rule are internal. Inspect the numerical diagnostic record for regularization and failure details. Running and terminal weights belong to the cost object, which has no universal set of weights. Use \code{u_max} for symmetric input bounds. Use \code{MaxIterations} / \code{max_iterations} for the iteration budget and \code{terminal_tolerance} for acceptance. Individual solver stopping thresholds are internal.
+
+For C-PDDP, specify waypoint positions as a two-row matrix with one waypoint in each column. \code{freetime} / \code{free_time} enables segment-time updates. The native implementation requires equal integer node counts per segment. The validated examples here use a single segment. A known time-step inconsistency in the multisegment C-PDDP branch requires separate verification before relying on those results.
+
+For geometry-aware variants, give one obstacle center per column with a matching positive radius. Use two rows for planar circles and three rows for spheres. The acceptance boundary is the radius plus \code{safety_margin}. \code{geometric_enforcement_margin} / \code{enforcement_margin} enlarges the geometry used for correction, and \code{safety_gain} adjusts the correction. Check the reported segment distance and analytical held-input propagation where available. The latter is specific to the supported constant-speed kinematics.
+
+\manualsection{en}{8}{Solving Custom Optimal Control Problems}
+Use a fixed-duration cubic oscillator as a complete example. Two states describe displacement and velocity and one scalar input acts on acceleration:
+\[
+x=\begin{bmatrix}q\\v\end{bmatrix},\qquad
+f(x,u)=\begin{bmatrix}v\\-q-0.4v-0.1q^3+u\end{bmatrix}.
+\]
+Start at $[0.8,-0.1]^{\mathsf T}$, aim for zero at 5 s, set $|u|\le 10$, and use terminal weights $(50,12)$, running state weights $(2,0.5)$, and input weight $0.5$. With the input setting \code{dt=0.05}, this solver uses 100 nodes and 99 integration intervals. Set no intermediate waypoint and keep segment time fixed. The MATLAB waypoint implementation uses zero inputs with \code{montecarlo=0}. The C++ example passes the matching $1\times100$ array of initial controls. In both cases the solver propagates the nominal states from $x_0$.
+
+\subheading{MATLAB implementation}
+Save the following class as \code{CubicOscillatorDynamics.m} in a separate working directory and add that directory to the MATLAB path. Its \code{Phi} and \code{beta} methods return discrete derivatives. Here \code{theta} is the derivative of the Euler transition with respect to the duration parameter.
+\begin{lstlisting}
+classdef CubicOscillatorDynamics < Dynamics
+    methods
+        function y = F(~,x,u,T)
+            if nargin < 4, T = 1; end
+            y = T*[x(2); -x(1)-0.4*x(2)-0.1*x(1)^3+u(1)];
+        end
+        function A = Phi(~,x,~,T,h)
+            if nargin < 5, h = T; T = 1; end
+            A = eye(2)+T*h*[0,1; -1-0.3*x(1)^2,-0.4];
+        end
+        function B = beta(~,~,~,T,h)
+            if nargin < 5, h = T; T = 1; end
+            B = T*h*[0;1];
+        end
+        function d = theta(obj,x,u,~,h)
+            d = h*obj.F(x,u);
+        end
+    end
+end
+\end{lstlisting}
+
+From the DDPACK repository root run the following code. Reuse the built-in quadratic cost to keep the derivative convention delegated to the package. The explicit derivative probe checks the custom model before optimization.
+\begin{lstlisting}
+addpath('matlab/tools');
+setup_ddpack;
+p = struct('x0',[0.8;-0.1],'xf',[0;0], ...
+    'tf',5,'dt',0.05,'u_max',10,'freetime',false, ...
+    'waypoints',[],'montecarlo',0,'terminal_tolerance',0.05);
+p.dynamics = CubicOscillatorDynamics();
+p.cost = QuadraticCost(diag([50,12]),diag([2,0.5]),0.5);
+o = ddpack.Options('Algorithm','waypoint_pddp','Alpha',1);
+d = ddpack.checkDerivatives(p,[0.3;-0.1],0.2, ...
+    'Algorithm',o.Algorithm);
+assert(d.success);
+s = ddpack.solve(p,o);
+fprintf('%s, J = %.9g, T = %.3f s, e_T = %.6g\n', ...
+    s.status,s.objective,s.time(end),s.terminal_error);
+assert(s.success,s.message);
+h = ddpack.plot(s,'Visible',false);
+close(h);
+\end{lstlisting}
+
+\subheading{C++ implementation}
+Create a separate tutorial directory. Save the following as \code{main.cpp}. The Jacobians returned by this class are continuous-time Jacobians. The problem and cost use Eigen column vectors and matrices.
+\begin{lstlisting}
+#include <ddpack/ddpack.hpp>
+#include <ddpack/derivatives.hpp>
+#include <iostream>
+#include <memory>
+
+using ddpack::Matrix;
+using ddpack::Vector;
+
+struct CubicOscillator final : ddpack::Dynamics {
+    Vector f(const Vector& x, const Vector& u) const override {
+        Vector y(2);
+        y << x(1), -x(0)-0.4*x(1)-0.1*x(0)*x(0)*x(0)+u(0);
+        return y;
+    }
+    Matrix fx(const Vector& x, const Vector&) const override {
+        Matrix a(2,2);
+        a << 0, 1, -1-0.3*x(0)*x(0), -0.4;
+        return a;
+    }
+    Matrix fu(const Vector&, const Vector&) const override {
+        Matrix b(2,1);
+        b << 0, 1;
+        return b;
+    }
+};
+
+int main() {
+    ddpack::Problem p;
+    p.name = "cubic_oscillator";
+    p.x0 = Eigen::Vector2d(0.8,-0.1);
+    p.target = Vector::Zero(2);
+    p.tf = 5;
+    p.dt = 0.05;
+    p.u_max = Vector::Constant(1,10);
+    p.terminal_tolerance = 0.05;
+    p.dynamics = std::make_shared<CubicOscillator>();
+    p.cost = std::make_shared<ddpack::QuadraticCost>(
+        Eigen::Vector2d(50,12).asDiagonal(),
+        Eigen::Vector2d(2,0.5).asDiagonal(),
+        Matrix::Constant(1,1,0.5));
+    p.initial_controls = Matrix::Zero(1,100);
+    ddpack::Options o;
+    o.algorithm = ddpack::Algorithm::waypoint_pddp;
+    o.alpha = 1;
+    const auto d = ddpack::check_derivatives(
+        p,Eigen::Vector2d(0.3,-0.1),Vector::Constant(1,0.2));
+    if (!d.success) return 2;
+    const auto s = ddpack::solve(p,o);
+    std::cout << s.metrics.status << ", J = " << s.returned_cost
+              << ", T = " << s.final_time
+              << ", e_T = " << s.metrics.terminal_error << '\n';
+    return s.metrics.success ? 0 : 1;
+}
+\end{lstlisting}
+
+Save the following as \code{CMakeLists.txt} in the tutorial directory.
+\begin{lstlisting}
+cmake_minimum_required(VERSION 3.20)
+project(DDPACKTutorial LANGUAGES CXX)
+find_package(DDPACK CONFIG REQUIRED)
+add_executable(cubic_oscillator main.cpp)
+target_link_libraries(cubic_oscillator PRIVATE DDPACK::ddpack)
+\end{lstlisting}
+
+From the DDPACK root, install your configured build. From the tutorial directory, configure against that installation. Replace the example absolute paths with the paths on your machine:
+\begin{lstlisting}
+cmake --install build --config Release --prefix /absolute/path/to/ddpack-install
+cd /absolute/path/to/tutorial
+cmake -S . -B tutorial-build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/absolute/path/to/ddpack-install \
+  -DDDPACK_EIGEN_DIR=/absolute/path/to/eigen
+cmake --build tutorial-build --config Release
+./tutorial-build/cubic_oscillator
+\end{lstlisting}
+
+For Visual Studio, configure the tutorial with \code{-G "Visual Studio 17 2022" -A x64} and run \code{tutorial-build/Release/cubic_oscillator.exe}. If Eigen is managed by a CMake package, the explicit Eigen option can be omitted from the tutorial build. The tutorial prints status, cost, duration, and terminal error. For a nonquadratic cost, replace the built-in object with a \code{Cost} implementation and run the derivative check at multiple meaningful states and controls.
+
+\manualsection{en}{9}{Examples and Reproducibility}
+Run a MATLAB function below with \code{'OutputDir',out,'Visible',false,'QuickMode',false}. The C++ factory is \code{cpp/examples/problems.cpp}. Run \code{ddpack_examples CASE OUTPUT} using the native case ID and a new directory, as in Section 4.
+
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+C++ case ID and MATLAB entry & Model, solver, and main settings \\
+\midrule\endfirsthead
+\toprule
+C++ case ID and MATLAB entry & Model, solver, and main settings \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{vibration}\newline \repofile{matlab/examples/basic/example_free_time_pddp_vibration_regulation.m}{example_free_time_pddp_vibration_regulation} & PDDP. Oscillator $\ddot q=-q-0.10\dot q+0.20u$, 40 s initial duration, 3136 intervals, $|u|\le2$. \\[2pt]
+\code{planar}\newline \repofile{matlab/examples/trajectory/example_planar_point_mass_trajectory.m}{example_planar_point_mass_trajectory} & C-PDDP. $\dot p=(1,u)$, target $(5,2)$ m at 5 s. \\[2pt]
+\code{terminal_defect}\newline \repofile{matlab/examples/trajectory/example_terminal_defect_trajectory.m}{example_terminal_defect_trajectory} & MSPDDP. $\dot x=(1,u,0)$, target $(5,1.2,0)$, initial duration 10 s. \\[2pt]
+\code{obstacle_2d}\newline \repofile{matlab/examples/trajectory/example_geometric_safety_pddp_2d_obstacle_avoidance.m}{example_geometric_safety_pddp_2d_obstacle_avoidance} & CBF-MSPDDP-2D. Constant-speed planar model, circle centered at $(2.5,0)$ m, radius 0.22 m plus a 0.03 m margin. \\[2pt]
+\code{obstacle_3d}\newline \repofile{matlab/examples/trajectory/example_geometric_safety_pddp_3d_obstacle_avoidance.m}{example_geometric_safety_pddp_3d_obstacle_avoidance} & CBF-MSPDDP-3D. Constant speed 1 m/s, origin to $(5,2,1)$ m, sphere centered at $(2.4,1,0.5)$ m with 0.50 m effective radius. Start at 6 s with bounds $[5.5,7]$ s and 59 intervals. \\[2pt]
+\code{reactor}\newline \repofile{matlab/examples/cross_domain/example_penalty_free_time_reactor_regulation.m}{example_penalty_free_time_reactor_regulation} & FFT-CDDP. $\dot x=-0.30x+0.02u$, state starts at 4 and targets zero, $|u|\le1$. \\[2pt]
+\code{pendulum}\newline \repofile{matlab/examples/cross_domain/example_waypoint_pddp_pendulum.m}{example_waypoint_pddp_pendulum} & C-PDDP. Damped pendulum from $(\pi/2,0)$ to $(\pi,0)$ at 8 s, damping 1 N m s/rad, 1599 intervals and $|u|\le10$ N m. \\[2pt]
+\code{thermal}\newline \repofile{matlab/examples/dynamic_optimization/thermal_regulation/example_thermal_regulation.m}{example_thermal_regulation} & FFT-CDDP. $\dot x=-0.25x-0.03x^3+0.60u$, initial deviation 2, target 0.032535. \\[2pt]
+\code{storage}\newline \repofile{matlab/examples/dynamic_optimization/energy_storage_management/example_energy_storage_management.m}{example_energy_storage_management} & FFT-CDDP. $\dot x=-0.03x+0.08u-0.005$, state bound $x\ge0.25$, initial state 0.65, target 0.353. \\[2pt]
+\end{longtable}
+\endgroup
+
+The SoftwareX pendulum braking, weakly damped vibration, and 3D avoidance configurations are the corresponding standard examples. The original tag predates those configurations. GPOPS-II/SNOPT, Riccati and zero-input comparisons are separate reference experiments. DDPACK's standard pendulum example requires no external solver.
+
+Use \code{run_publication_examples('OutputDir',out,'Visible',false,'QuickMode',false)} or native case ID \code{all} to run all nine examples. \code{run_benchmarks} is the MATLAB benchmark entry point. The paired paper protocol uses \code{run_language_comparison}, \code{ddpack_benchmark}, and \code{experiments/analyze_standard_cases.py}. See \code{experiments/README.rst} for the sequence and inputs. Verified trajectories, raw timings, status and derivative checks are in \code{experiments/standard_case_results/}. Runtime comparisons belong to the measured machine and protocol. For strict trajectory comparisons, preserve the model, cost, time nodes and initial input sequence. The standard vibration case checks the shared initialization fixture. Separate random generators can produce different inputs for the same numerical seed.
+
+\manualsection{en}{10}{Outputs and Post-processing}
+\begin{itemize}
+\item MATLAB returns \code{states} ($n_x\times N$), \code{controls} ($n_u\times N$), \code{time} (physical seconds), \code{objective}, \code{iterations}, and \code{termination_reason}. The last control column is aligned for output and is outside the $N-1$ active intervals. Use \code{trial_cost_history} and \code{accepted_cost_history} for their respective iteration histories. \code{metadata.metrics} and \code{metadata.defect_diagnostics} record numerical checks. Read the final objective from \code{objective}.
+\item MATLAB example files include \code{solution.mat}, \code{config.json}, \code{metrics.json}, \code{metrics.csv}, \code{summary.txt}, \code{run.log}, and trajectory figures. Use \code{ddpack.load}, \code{ddpack.save}, and \code{ddpack.plot}. Some branches export additional diagnostics or line-search trials.
+\item C++ returns \code{Solution} with \code{states}, \code{controls}, \code{time}, \code{final_time}, \code{returned_cost}, \code{initial_cost}, \code{iterations}, \code{termination_reason}, and \code{metrics}. Use \code{trial_costs}, \code{accepted_costs}, and \code{time_history} to interpret iteration records. Native artifact output includes \code{states.csv}, \code{controls.csv}, \code{time.csv}, \code{cost_history.csv}, \code{config.json}, \code{metrics.json}, \code{environment.txt}, and \code{summary.txt}. Time is written as a row and samples are columns in the trajectory tables. The CLI reports a nonzero exit code on failure.
+\item Check MATLAB \code{status} and \code{success} or C++ \code{metrics.status} and \code{metrics.success}. \code{converged} indicates both convergence and successful numerical assessment. \code{feasible_not_converged} indicates a numerically feasible trajectory with an unmet convergence criterion. \code{failed_checks} indicates an assessment failure. \code{numerical_failure} indicates a numerical error. Read terminal error, control and state violation, solver-consistent Euler residual, and independent local RK4 discrepancies as applicable. An Euler-consistent trajectory can have a different endpoint when propagated over the full horizon in continuous time.
+\end{itemize}
+
+\manualsection{en}{11}{Troubleshooting}
+\begin{description}
+\item[MATLAB cannot find an entry point.] Start in the repository root, run \code{addpath('matlab/tools')}, and call \code{setup_ddpack('IncludeExamples',true)}. Check the active file with \code{which}.
+\item[CMake cannot find Eigen.] Install Eigen or point \code{DDPACK_EIGEN_DIR} at the directory containing \code{Eigen/Core}. Select Release and use the executable location for your generator.
+\item[Model or dimension error.] Check column shapes, target size, input bound count, and callback signatures for the selected solver. Run the offline derivative checker on finite, representative inputs. Inspect per-check messages as well as the aggregate status.
+\item[The solve stops early.] Read the termination reason, trial and accepted cost histories, then locate the first failing check. Confirm target reachability, units, the nominal trajectory and time discretization. Change a modeling or solver setting at a time and examine its effect. \code{QuickMode} caps the MATLAB iteration budget at 30.
+\item[Cross-language differences.] Match the exact initial controls when the solver permits it, the active intervals and the cost convention. Compare physical times and exclude the last control column from a held-input comparison.
+\item[Propagation checks.] Inspect continuous propagation separately from local step checks. The archived thermal regulation case passes discrete checks and its full continuous-model endpoint exceeds the terminal tolerance. For spatial models inspect the segment and held-input distances to the obstacle boundary. A continuous bound applies to the stated geometry and model.
+\item[Output already exists.] Pick a fresh output directory. This protects the previous result bundle.
+\end{description}
+
+\clearpage
+\manualpart{zh}{简体中文用户手册}
+\subheading{目录}
+\begin{multicols}{2}
+\begin{enumerate}[leftmargin=*]
+\item \hyperlink{zh1}{软件简介}
+\item \hyperlink{zh2}{软件目录结构}
+\item \hyperlink{zh3}{安装与环境配置}
+\item \hyperlink{zh4}{快速入门}
+\item \hyperlink{zh5}{最优控制问题定义}
+\item \hyperlink{zh6}{算法求解器及调用接口}
+\item \hyperlink{zh7}{求解器参数说明}
+\item \hyperlink{zh8}{自定义最优控制问题教程}
+\item \hyperlink{zh9}{标准算例与实验复现}
+\item \hyperlink{zh10}{结果输出与后处理}
+\item \hyperlink{zh11}{常见问题与故障排查}
+\end{enumerate}
+\end{multicols}
+\manualsection{zh}{1}{软件简介}
+DDPACK 面向一类光滑的有限时域非线性最优控制问题。用户提供动力学、初始状态、终端目标和代价函数，求解器计算状态轨迹和控制序列。MATLAB 与 C++ 两种实现可以独立运行。C++ 版本使用 C++17 和 Eigen，运行时无需 MATLAB Runtime 或 MATLAB 许可证。
+
+通常先根据模型和约束选择算法，再定义问题、在代表点核对导数、求解并检查状态和约束。第 \hyperlink{zh6}{6 节}列出的六种方法是微分动态规划的局部优化变体。求解结果对应特定的轨迹及其数值检查。全局最优性、实时性和安全认证超出验证范围。静态非线性规划应使用适合该类问题的求解器。
+
+\manualsection{zh}{2}{软件目录结构}
+\begin{description}
+\item[\code{matlab/src/+ddpack/}] MATLAB 公共接口，含 \code{solve}、\code{Options}、\code{checkDerivatives}、\code{save}、\code{load} 和 \code{plot}。
+\item[\code{matlab/src/algorithms/}] 各求解器。\code{matlab/src/dynamics/}、\code{matlab/src/costs/} 和 \code{matlab/src/constraints/} 分别保存动力学、代价和约束类。
+\item[\code{matlab/tools/}] 路径配置、测试入口、导数检查和 MATLAB 参考结果导出。
+\item[\code{matlab/examples/}] 九个标准算例及其总运行入口。历史和试验算例位于 \code{matlab/examples/experimental/}。
+\item[\code{matlab/tests/}、\code{matlab/benchmarks/}] 自动测试、性能测试及跨语言对照入口。
+\item[\code{cpp/include/ddpack/}、\code{cpp/src/}] C++ 公共头文件及库源码。\code{cpp/src/solver.cpp} 包含各算法分支。
+\item[\code{cpp/examples/}、\code{cpp/tests/}、\code{cpp/benchmarks/}] C++ 算例定义和运行入口、CTest 程序和参考数据、计时程序。
+\item[\code{CMakeLists.txt}、\code{cpp/cmake/}] C++ 编译、测试注册及安装后的软件包配置。
+\item[\code{experiments/}、\code{docs/}] 测量与验证记录、复现脚本及技术说明。
+\end{description}
+
+\manualsection{zh}{3}{安装与环境配置}
+先克隆 GitHub 仓库。若要复现 SoftwareX 论文的结果，按论文指定的提交版本运行，并记录实际使用的提交。
+\begin{lstlisting}
+git clone https://github.com/FR-Xia/DDPACK.git
+cd DDPACK
+git rev-parse HEAD
+\end{lstlisting}
+
+\subheading{MATLAB}
+标准算例在 MATLAB R2023b 上通过验证，使用 MATLAB 基础功能。在仓库根目录添加 \code{matlab/tools}，然后调用 \code{setup_ddpack}。选项 \code{IncludeExamples} 将算例加入路径，\code{IncludeBenchmarks} 将 \code{run_benchmarks} 和 \code{run_language_comparison} 加入路径。配置仅作用于当前 MATLAB 会话。下一节的算例可作为安装验证。\code{run_all_tests} 可运行自动测试。
+
+\subheading{C++}
+需要 CMake 3.20 或更新版本、支持 C++17 的编译器和 Eigen 3.4 或更新版本。Ubuntu 可通过 \code{libeigen3-dev} 安装 Eigen。若 CMake 找不到 Eigen，在配置时加上 \code{-DDDPACK_EIGEN_DIR=/path/to/eigen}，目录内须含 \code{Eigen/Core}。CMake 不会自动下载依赖。
+\begin{lstlisting}
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel 2
+ctest --test-dir build -C Release --output-on-failure
+\end{lstlisting}
+
+Windows 上使用 Visual Studio 2022 时，可在 PowerShell 用以下命令配置，编译和测试命令与上面相同。编译后的标准算例程序为 \code{build/Release/ddpack_examples.exe}。
+\begin{lstlisting}
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -T host=x64
+\end{lstlisting}
+
+\manualsection{zh}{4}{快速入门}
+在两个实现中运行平面点到点转移。位置在 5 s 内从 $(0,0)$ 转移至 $(5,2)$ m。动力学为 $\dot p_x=1$、$\dot p_y=u$，输入满足 $|u|\le2$ m/s。算例设置 \code{tf=5}、\code{dt=0.05}，采用 \code{waypoint_pddp} 且不设中间航点。每次运行使用一个新的输出目录。
+
+\subheading{MATLAB}
+在仓库根目录下执行。算例将解和诊断文件保存在所选目录。如需查看图窗，将 \code{Visible} 改为 \code{true} 并省去末行 \code{close(h)}。
+\begin{lstlisting}
+addpath('matlab/tools');
+setup_ddpack('IncludeExamples',true);
+out = fullfile(pwd,'artifacts','manual-planar');
+p = example_planar_point_mass_trajectory( ...
+    'OutputDir',out,'Visible',false,'QuickMode',false);
+s = ddpack.load(fullfile(p.output_dir,'solution.mat'));
+disp(s.status);
+disp(s.terminal_error);
+disp(s.objective);
+disp(s.time(end));
+assert(s.success,s.message);
+h = ddpack.plot(s,'Visible',false);
+close(h);
+\end{lstlisting}
+
+\subheading{C++}
+Unix 单配置编译的调用方式如下。
+\begin{lstlisting}
+./build/ddpack_examples planar artifacts/manual-native
+\end{lstlisting}
+
+Windows PowerShell 下，用 \code{./build/Release/ddpack_examples.exe} 替换上述命令的可执行文件路径。程序打印终端误差、代价和求解结果，在输出目录的 \code{planar} 子目录写出文件。先查看 \code{metrics.json}，再用熟悉的绘图工具将 \code{states.csv} 中的状态对 \code{time.csv} 中的时间绘图。第 \hyperlink{zh8}{8 节}示范如何直接设置模型参数。
+
+\manualsection{zh}{5}{最优控制问题定义}
+$\mathbb{R}^{n_x}$ 中的 $x_k$ 和 $\mathbb{R}^{n_u}$ 中的 $u_k$ 均为列向量。单段问题有 $N$ 个节点，包含 $N-1$ 个有效的分段恒定输入。用物理时间步长 $h$ 做前向 Euler 积分。常用目标和状态递推为
+\[
+x_{k+1}=x_k+h f(x_k,u_k),\qquad
+J=\phi(x_{N-1},x_\star)+\sum_{k=0}^{N-2}h\,\ell(x_k,u_k;x_\star).
+\]
+$x_\star$ 是终端目标，$e_k=x_k-x_\star$。内置二次型代价采用 $\phi=\frac12 e_{N-1}^{\mathsf T}Q_fe_{N-1}$ 和 $\ell=\frac12(e_k^{\mathsf T}Q_se_k+u_k^{\mathsf T}Ru_k)$。$Q_f$、$Q_s$ 为 $n_x\times n_x$ 的终端和运行状态权重，$R$ 为 $n_u\times n_u$ 的输入权重。罚函数自由终端时间变体的目标还包含历时项。航点和几何避障变体另有各自的代价项或检查。
+
+\begin{itemize}
+\item MATLAB 问题结构体须提供 \code{x0}、\code{xf}、\code{tf}、\code{dt}、\code{dynamics}、\code{cost} 和 \code{u_max}。C++ 使用 \code{Problem}，其中 \code{target} 对应 \code{xf}，\code{tf} 和 \code{dt} 有默认值。两种接口的初始状态和目标状态列向量均有 $n_x$ 个分量，\code{u_max} 提供各控制分量的正值幅值上限，负下限为其相反数。终端目标进入代价，可按终端误差容差验收。默认误差为终端状态偏差的欧氏范数。可用 MATLAB 的 \code{terminal_error_function}或 C++ 的 \code{terminal_error}自定义，例如处理周期角度偏差。
+\item 支持的状态约束采用 $G_j(x,u)\ge 0$ 为可行的约定。自由终端时间 PDDP 与罚函数自由终端时间 DDP 在局部罚项校正中使用状态梯度。MATLAB 非空 \code{constraints} 字段使用约束对象或对象数组，其回调接收步长。以内置 \code{StateLowerBoundConstraint} 为例，返回值已经包含步长因子。C++ 的 \code{Constraint::g} 和 \code{gx} 分别返回未乘步长的标量值和 $n_x$ 维状态梯度。例如，\code{StateLowerBoundConstraint(1,0.25,1)} 与 \code{state_lower_bound(0,0.25,1)} 对应同一个下界，MATLAB 下标从 1 开始，C++ 下标从 0 开始。几何求解器使用专用障碍物字段。
+\item MATLAB 多数分支调用动力学方法 \code{F(x,u,T)}、\code{Phi(x,u,T,hN)}、\code{beta} 或 \code{Beta} 和 \code{theta}，其中 \code{hN} 是归一化步长，\code{F} 返回 $Tf(x,u)$。两个离散雅可比分别为 $n_x\times n_x$ 和 $n_x\times n_u$。罚函数分支使用 \code{F(x,u)} 及物理步长方式的导数接口，代价类可参考 \code{QuadraticCost_fft}。新增模型时应按对应分支的调用签名实现。
+\item MATLAB 代价接口提供 \code{phi}、\code{phi_x}、\code{phi_xx} 和已乘步长的 \code{L} 及相应导数。参照 \code{QuadraticCost} 或 \code{QuadraticCost_fft}，按算法提供所需时间导数。C++ 的 \code{Dynamics::f}、\code{fx} 和 \code{fu} 采用物理时间。\code{Cost::running} 为未乘步长的自治运行代价密度 $\ell$，\code{terminal} 为终端代价 $\phi$。梯度和 Hessian 接口见 \code{ddpack.hpp}，其中混合导数 \code{running_xu} 为 $n_x\times n_u$。C++ 求解器在内部乘以步长。
+\end{itemize}
+
+\manualsection{zh}{6}{算法求解器及调用接口}
+MATLAB 调用 \code{ddpack.solve(p,ddpack.Options('Algorithm',id))}。C++ 将 \code{o.algorithm} 设为对应的 \code{ddpack::Algorithm} 枚举值，再调用 \code{ddpack::solve(p,o)}。各 MATLAB 实现位于 \code{matlab/src/algorithms/<ID>.m}。C++ 的六个分支集中在 \code{cpp/src/solver.cpp}，公用数值和几何函数也位于该源码目录。
+
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+求解器 ID 与历史名称 & 实际功能与示例 \\
+\midrule\endfirsthead
+\toprule
+求解器 ID 与历史名称 & 实际功能与示例 \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{free_time_pddp}\newline PDDP & 自由终端时间范围为 $[15,55]$ s，可使用局部状态约束罚项。示例 \code{vibration}。 \\[2pt]
+\code{waypoint_pddp}\newline C-PDDP & 支持固定时长、可选分段时长更新，并对前两个状态分量施加航点罚项。示例 \code{planar}、\code{pendulum}。 \\[2pt]
+\code{terminal_defect_pddp}\newline MSPDDP & 三个状态和一个输入。采用制导初始化、终端缺陷修正与基于实际评价函数的回溯。示例 \code{terminal_defect}。 \\[2pt]
+\code{geometric_safety_pddp_2d}\newline CBF-MSPDDP-2D & 三状态平面运动学 $(p_x,p_y,\psi)$，航向角速度为输入。支持圆障碍物、可选终端投影和细化。示例 \code{obstacle_2d}。 \\[2pt]
+\code{geometric_safety_pddp_3d}\newline CBF-MSPDDP-3D & 六状态飞行运动学 $(p_x,p_y,p_z,v,\gamma,\psi)$，输入为 $(\dot\psi,\dot\gamma)$。支持球障碍物、可选终端投影和细化。示例 \code{obstacle_3d}。 \\[2pt]
+\code{penalty_free_time_ddp}\newline FFT-CDDP & 自由终端时间范围为 $[15,55]$ s，支持局部状态罚项，目标包含历时项。示例 \code{reactor}、\code{thermal}、\code{storage}。 \\[2pt]
+\end{longtable}
+\endgroup
+
+MATLAB 保留以下历史别名。\code{pddp}, \code{c_pddp}, \code{mspddp}, \code{cbf_mspddp_2d}, \code{cbf_mspddp_3d}, \code{fft_cddp}.
+
+\subheading{终止与验收}
+求解器按各自的代价变化或迭代上限终止。终端缺陷和几何分支的回溯找不到合格试探步时也会停止。几何分支还可通过终端投影或细化得到通过验收的结果。应结合终止原因和第 \hyperlink{zh10}{10 节}的数值状态一起判断结果。历史命名 MSPDDP 实际采用前向传播与终端缺陷修正，未设置完整多重射击所需的独立打靶节点。历史名称中的 CBF 对应本软件的几何修正。FFT-CDDP 使用局部罚项，算法内部无 FFT 运算。
+
+\manualsection{zh}{7}{求解器参数说明}
+参数名按 MATLAB / C++ 顺序列出。默认值指公共接口默认值，各正式算例可以覆盖。
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+参数 & 含义、默认值与适用范围 \\
+\midrule\endfirsthead
+\toprule
+参数 & 含义、默认值与适用范围 \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{Algorithm / algorithm} & 默认均为 \code{free_time_pddp}。可选项见第 6 节。 \\[2pt]
+\code{tf, dt} & 指定初始时长和名义时间离散配置。MATLAB 必填，C++ 默认分别为 15 s 和 0.3 s。多数单段变体使用 $N=\lfloor\texttt{tf}/\texttt{dt}\rfloor$，实际步长为 $T/(N-1)$。制导初始化采用 0.1 s 步长，相应分支使用 \code{dt >= 0.1}。 \\[2pt]
+\code{interval / intervals} & 用于罚函数自由终端时间 DDP，表示积分区间数。MATLAB 默认为 \code{max(2,round(tf/dt))}，C++ 默认为 50。节点数比区间数多 1。 \\[2pt]
+\code{MaxIterations / max_iterations} & 默认 80 次，取正整数。MATLAB 的 \code{QuickMode} 默认为 false。 \\[2pt]
+\code{Alpha / alpha} & 默认 0.2。自由终端时间 PDDP、航点 PDDP 和罚函数自由终端时间 DDP 的更新比例，取 $(0,1]$。 \\[2pt]
+\code{Epsilon / epsilon, Rho / rho, UpdateEpsilon / update_epsilon} & 默认依次为 0.2、0.05、0.95。终端缺陷及几何分支使用这些值设置试探步长、评价函数权重及更新比例。比例因子应为正值，且 $0<\rho<1$。 \\[2pt]
+\code{terminal_tolerance, constraint_tolerance, require_cost_decrease} & 默认依次为 0.1、$10^{-6}$ 和 true，分别用于终端误差、输入与状态约束、代价下降的验收。按模型量纲设置容差。 \\[2pt]
+\code{dynamics_defect_tolerance / defect_tolerance, independent_dynamics_defect_tolerance / rk4_tolerance} & 默认分别为 $10^{-6}$ 和无穷大。前者检查与求解器一致的 Euler 残差，后者是可选的局部 RK4 验收阈值。 \\[2pt]
+\code{minimum_time, maximum_time} & 自定义时长范围用于两种几何求解器。MATLAB 空值或 C++ 的 0 分别对应默认的 $\max(T_0-20,5)$ 和 $T_0+7$ s。MATLAB 自由时长细化需同时提供两个界限。 \\[2pt]
+\code{terminal_projection_tolerance / projection_tolerance, terminal_projection_max_iterations / projection_max_iterations} & 用于几何分支。默认关闭投影（MATLAB 容差为空，C++ 容差为 0），默认迭代上限为 20 次。设置正容差可启用。 \\[2pt]
+\code{geometric_refinement_iterations, geometric_refinement_knots, geometric_control_rate_weight, geometric_refinement_free_time} & 默认依次为 0、12、0.02 和 false。正的迭代预算启用细化。细化使用较少的控制参数点，惩罚控制变化，并可选择更新时长。 \\[2pt]
+\code{montecarlo, initial_controls} & MATLAB 航点初始化默认 \code{montecarlo=0}，使用零输入。C++ 的 \code{initial_controls} 默认为空。航点或自由终端时间 PDDP 可提供满足幅值约束的 $n_u\times N$ 数组，便于重复运行。制导分支生成各自的初始控制。 \\[2pt]
+\end{longtable}
+\endgroup
+
+控制方向求解的正则化及重试规则由求解器内部设置。可通过数值诊断记录查看正则化和失败信息。运行和终端权重由代价对象提供，按具体问题选择。用 \code{u_max} 设置对称输入界，用 \code{MaxIterations} / \code{max_iterations} 控制迭代预算，用 \code{terminal_tolerance} 验收终端误差。各变体的具体停止阈值由内部实现决定。
+
+C-PDDP 的航点存为两行矩阵，每列为一个平面位置。\code{freetime} / \code{free_time} 开启分段时长更新。C++ 要求每段分配相同且为整数的节点数。此处验证的标准算例使用单段。C-PDDP 多段分支存在已知的时间步长不一致，需要独立核验后再使用。
+
+几何变体中每列给出一个障碍物球心或圆心，并与一个正半径对应。二维圆用两行，三维球用三行。验收边界的半径为给定半径加 \code{safety_margin}。\code{geometric_enforcement_margin} / \code{enforcement_margin} 用于扩大修正区域，\code{safety_gain} 影响修正强度。应检查节点连接线段到障碍物边界的距离。支持解析传播时，还需检查分段恒定输入下的连续传播结果。后者适用于指定的恒速运动学模型。
+
+\manualsection{zh}{8}{自定义最优控制问题教程}
+以下将定时长的立方非线性振子接入两个实现。两个状态分别为位移和速度，单输入作用于加速度：
+\[
+x=\begin{bmatrix}q\\v\end{bmatrix},\qquad
+f(x,u)=\begin{bmatrix}v\\-q-0.4v-0.1q^3+u\end{bmatrix}.
+\]
+初始状态为 $[0.8,-0.1]^{\mathsf T}$，目标是在 5 s 时到达零状态。设置 $|u|\le10$，终端权重为 $(50,12)$，运行状态权重为 $(2,0.5)$，输入权重为 $0.5$。当设置 \code{dt=0.05} 时，该求解器使用 100 个节点和 99 个积分区间。算例无中间航点，段时长固定。MATLAB 航点分支将 \code{montecarlo} 设为 0 以零输入起步。C++ 显式传入同样的 $1\times100$ 零控制序列。两种实现均由 $x_0$ 传播得到初始状态轨迹。
+
+\subheading{MATLAB 实现}
+在独立工作目录将下列代码保存为 \code{CubicOscillatorDynamics.m}，再把该工作目录加入 MATLAB 路径。\code{Phi} 和 \code{beta} 返回离散导数，此处的 \code{theta} 为 Euler 状态递推对时长参数的导数。
+\begin{lstlisting}
+classdef CubicOscillatorDynamics < Dynamics
+    methods
+        function y = F(~,x,u,T)
+            if nargin < 4, T = 1; end
+            y = T*[x(2); -x(1)-0.4*x(2)-0.1*x(1)^3+u(1)];
+        end
+        function A = Phi(~,x,~,T,h)
+            if nargin < 5, h = T; T = 1; end
+            A = eye(2)+T*h*[0,1; -1-0.3*x(1)^2,-0.4];
+        end
+        function B = beta(~,~,~,T,h)
+            if nargin < 5, h = T; T = 1; end
+            B = T*h*[0;1];
+        end
+        function d = theta(obj,x,u,~,h)
+            d = h*obj.F(x,u);
+        end
+    end
+end
+\end{lstlisting}
+
+在 DDPACK 仓库根目录执行以下代码。二次型代价直接使用内置类，以沿用软件的导数约定。求解前先在一个显式给定的点检查模型导数。
+\begin{lstlisting}
+addpath('matlab/tools');
+setup_ddpack;
+p = struct('x0',[0.8;-0.1],'xf',[0;0], ...
+    'tf',5,'dt',0.05,'u_max',10,'freetime',false, ...
+    'waypoints',[],'montecarlo',0,'terminal_tolerance',0.05);
+p.dynamics = CubicOscillatorDynamics();
+p.cost = QuadraticCost(diag([50,12]),diag([2,0.5]),0.5);
+o = ddpack.Options('Algorithm','waypoint_pddp','Alpha',1);
+d = ddpack.checkDerivatives(p,[0.3;-0.1],0.2, ...
+    'Algorithm',o.Algorithm);
+assert(d.success);
+s = ddpack.solve(p,o);
+fprintf('%s, J = %.9g, T = %.3f s, e_T = %.6g\n', ...
+    s.status,s.objective,s.time(end),s.terminal_error);
+assert(s.success,s.message);
+h = ddpack.plot(s,'Visible',false);
+close(h);
+\end{lstlisting}
+
+\subheading{C++ 实现}
+创建一个独立的教程目录，将以下代码保存为 \code{main.cpp}。动力学类中的雅可比均为连续时间雅可比，问题和代价对象使用 Eigen 列向量与矩阵。
+\begin{lstlisting}
+#include <ddpack/ddpack.hpp>
+#include <ddpack/derivatives.hpp>
+#include <iostream>
+#include <memory>
+
+using ddpack::Matrix;
+using ddpack::Vector;
+
+struct CubicOscillator final : ddpack::Dynamics {
+    Vector f(const Vector& x, const Vector& u) const override {
+        Vector y(2);
+        y << x(1), -x(0)-0.4*x(1)-0.1*x(0)*x(0)*x(0)+u(0);
+        return y;
+    }
+    Matrix fx(const Vector& x, const Vector&) const override {
+        Matrix a(2,2);
+        a << 0, 1, -1-0.3*x(0)*x(0), -0.4;
+        return a;
+    }
+    Matrix fu(const Vector&, const Vector&) const override {
+        Matrix b(2,1);
+        b << 0, 1;
+        return b;
+    }
+};
+
+int main() {
+    ddpack::Problem p;
+    p.name = "cubic_oscillator";
+    p.x0 = Eigen::Vector2d(0.8,-0.1);
+    p.target = Vector::Zero(2);
+    p.tf = 5;
+    p.dt = 0.05;
+    p.u_max = Vector::Constant(1,10);
+    p.terminal_tolerance = 0.05;
+    p.dynamics = std::make_shared<CubicOscillator>();
+    p.cost = std::make_shared<ddpack::QuadraticCost>(
+        Eigen::Vector2d(50,12).asDiagonal(),
+        Eigen::Vector2d(2,0.5).asDiagonal(),
+        Matrix::Constant(1,1,0.5));
+    p.initial_controls = Matrix::Zero(1,100);
+    ddpack::Options o;
+    o.algorithm = ddpack::Algorithm::waypoint_pddp;
+    o.alpha = 1;
+    const auto d = ddpack::check_derivatives(
+        p,Eigen::Vector2d(0.3,-0.1),Vector::Constant(1,0.2));
+    if (!d.success) return 2;
+    const auto s = ddpack::solve(p,o);
+    std::cout << s.metrics.status << ", J = " << s.returned_cost
+              << ", T = " << s.final_time
+              << ", e_T = " << s.metrics.terminal_error << '\n';
+    return s.metrics.success ? 0 : 1;
+}
+\end{lstlisting}
+
+在教程目录将以下内容保存为 \code{CMakeLists.txt}。
+\begin{lstlisting}
+cmake_minimum_required(VERSION 3.20)
+project(DDPACKTutorial LANGUAGES CXX)
+find_package(DDPACK CONFIG REQUIRED)
+add_executable(cubic_oscillator main.cpp)
+target_link_libraries(cubic_oscillator PRIVATE DDPACK::ddpack)
+\end{lstlisting}
+
+在 DDPACK 仓库根目录安装已经编译的库。回到教程目录，对安装后的库进行配置。将示例中的绝对路径换成本机路径。
+\begin{lstlisting}
+cmake --install build --config Release --prefix /absolute/path/to/ddpack-install
+cd /absolute/path/to/tutorial
+cmake -S . -B tutorial-build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH=/absolute/path/to/ddpack-install \
+  -DDDPACK_EIGEN_DIR=/absolute/path/to/eigen
+cmake --build tutorial-build --config Release
+./tutorial-build/cubic_oscillator
+\end{lstlisting}
+
+Visual Studio 下，教程项目配置时可使用 \code{-G "Visual Studio 17 2022" -A x64}，运行 \code{tutorial-build/Release/cubic_oscillator.exe}。如果 Eigen 已能通过 CMake 软件包配置找到，可省去教程编译中的显式 Eigen 路径参数。小程序打印求解状态、代价、时长和终端误差。使用非二次型代价时，改用自行实现的 \code{Cost} 对象，并在多个有代表性的状态和输入上核对导数。
+
+\manualsection{zh}{9}{标准算例与实验复现}
+在 MATLAB 中调用下表函数，传入 \code{'OutputDir',out,'Visible',false,'QuickMode',false}。C++ 算例统一定义在 \code{cpp/examples/problems.cpp}。按第 4 节方式运行 \code{ddpack_examples CASE OUTPUT}，以表中 C++ ID 替换 \code{CASE} 并选用新的结果目录。
+
+\begingroup\small
+\begin{longtable}{@{}p{.37\linewidth}p{.59\linewidth}@{}}
+\toprule
+C++ 算例 ID 与 MATLAB 入口 & 模型、算法与主要配置 \\
+\midrule\endfirsthead
+\toprule
+C++ 算例 ID 与 MATLAB 入口 & 模型、算法与主要配置 \\
+\midrule\endhead
+\bottomrule\endlastfoot
+\code{vibration}\newline \repofile{matlab/examples/basic/example_free_time_pddp_vibration_regulation.m}{example_free_time_pddp_vibration_regulation} & PDDP。振子 $\ddot q=-q-0.10\dot q+0.20u$，初始时长 40 s，3136 个区间，$|u|\le2$。 \\[2pt]
+\code{planar}\newline \repofile{matlab/examples/trajectory/example_planar_point_mass_trajectory.m}{example_planar_point_mass_trajectory} & C-PDDP。$\dot p=(1,u)$，5 s 到达目标 $(5,2)$ m。 \\[2pt]
+\code{terminal_defect}\newline \repofile{matlab/examples/trajectory/example_terminal_defect_trajectory.m}{example_terminal_defect_trajectory} & MSPDDP。$\dot x=(1,u,0)$，目标 $(5,1.2,0)$，初始时长 10 s。 \\[2pt]
+\code{obstacle_2d}\newline \repofile{matlab/examples/trajectory/example_geometric_safety_pddp_2d_obstacle_avoidance.m}{example_geometric_safety_pddp_2d_obstacle_avoidance} & CBF-MSPDDP-2D。恒速平面模型，圆心 $(2.5,0)$ m，半径 0.22 m，另加 0.03 m 裕度。 \\[2pt]
+\code{obstacle_3d}\newline \repofile{matlab/examples/trajectory/example_geometric_safety_pddp_3d_obstacle_avoidance.m}{example_geometric_safety_pddp_3d_obstacle_avoidance} & CBF-MSPDDP-3D。以 1 m/s 从原点飞向 $(5,2,1)$ m，球心 $(2.4,1,0.5)$ m，有效半径 0.50 m。初始时长 6 s，范围 $[5.5,7]$ s，59 个区间。 \\[2pt]
+\code{reactor}\newline \repofile{matlab/examples/cross_domain/example_penalty_free_time_reactor_regulation.m}{example_penalty_free_time_reactor_regulation} & FFT-CDDP。$\dot x=-0.30x+0.02u$，状态从 4 调节至零，$|u|\le1$。 \\[2pt]
+\code{pendulum}\newline \repofile{matlab/examples/cross_domain/example_waypoint_pddp_pendulum.m}{example_waypoint_pddp_pendulum} & C-PDDP。阻尼摆在 8 s 从 $(\pi/2,0)$ 到 $(\pi,0)$，阻尼 1 N m s/rad，1599 个区间，$|u|\le10$ N m。 \\[2pt]
+\code{thermal}\newline \repofile{matlab/examples/dynamic_optimization/thermal_regulation/example_thermal_regulation.m}{example_thermal_regulation} & FFT-CDDP。$\dot x=-0.25x-0.03x^3+0.60u$，初始温差 2，目标 0.032535。 \\[2pt]
+\code{storage}\newline \repofile{matlab/examples/dynamic_optimization/energy_storage_management/example_energy_storage_management.m}{example_energy_storage_management} & FFT-CDDP。$\dot x=-0.03x+0.08u-0.005$，状态下界 $x\ge0.25$，初始状态 0.65，目标 0.353。 \\[2pt]
+\end{longtable}
+\endgroup
+
+SoftwareX 论文中的摆制动、弱阻尼振动抑制与三维避障使用相应的标准算例。原始标签中的配置早于这些更新。GPOPS-II/SNOPT、Riccati 和零输入对照属于独立参考实验。标准摆算例仅依赖 DDPACK。
+
+MATLAB 可用 \code{run_publication_examples('OutputDir',out,'Visible',false,'QuickMode',false)} 运行九例，C++ 可传入 \code{all}。\code{run_benchmarks} 是 MATLAB 性能测试入口。论文双语言配对验证使用 \code{run_language_comparison}、\code{ddpack_benchmark} 和 \code{experiments/analyze_standard_cases.py}，步骤见 \code{experiments/README.rst}。轨迹、原始耗时、求解状态和导数报告位于 \code{experiments/standard_case_results/}。耗时结论对应报告所述设备和协议。严格比较轨迹时，应匹配模型、代价、时间节点及初始控制序列。标准振动算例会核对共享初始控制文件。不同语言的随机数生成器即使种子值相同，也可能产生不同输入。
+
+\manualsection{zh}{10}{结果输出与后处理}
+\begin{itemize}
+\item MATLAB 返回 \code{states}（$n_x\times N$）、\code{controls}（$n_u\times N$）、\code{time}（物理时间，单位 s）、\code{objective}、\code{iterations} 和 \code{termination_reason}。最后一列控制用于输出对齐，有效输入为前 $N-1$ 列。试探代价和已接受代价分别由 \code{trial_cost_history} 与 \code{accepted_cost_history} 记录。数值检查位于 \code{metadata.metrics} 和 \code{metadata.defect_diagnostics}。最终代价读取 \code{objective}。
+\item MATLAB 算例输出 \code{solution.mat}、\code{config.json}、\code{metrics.json}、\code{metrics.csv}、\code{summary.txt}、\code{run.log} 和轨迹图。可用 \code{ddpack.load}、\code{ddpack.save}、\code{ddpack.plot} 读取、保存和绘图。部分分支还输出诊断记录或线搜索试探记录。
+\item C++ 的 \code{Solution} 包含 \code{states}、\code{controls}、\code{time}、\code{final_time}、\code{returned_cost}、\code{initial_cost}、\code{iterations}、\code{termination_reason} 和 \code{metrics}。用 \code{trial_costs}、\code{accepted_costs}、\code{time_history} 查看迭代历史。文件包括 \code{states.csv}、\code{controls.csv}、\code{time.csv}、\code{cost_history.csv}、\code{config.json}、\code{metrics.json}、\code{environment.txt} 和 \code{summary.txt}。时间按一行保存，轨迹每列对应一个时刻。命令行运行失败时返回非零退出码。
+\item 检查 MATLAB 的 \code{status} 和 \code{success}，或 C++ 的 \code{metrics.status} 和 \code{metrics.success}。\code{converged} 表示满足收敛和数值验收。\code{feasible_not_converged} 表示数值可行且尚未满足收敛条件。\code{failed_checks} 表示有验收项未通过。\code{numerical_failure} 表示发生数值错误。按适用条件查看终端误差、控制和状态约束违反量、Euler 残差和局部 RK4 差异。即使满足 Euler 递推，按连续模型全时段传播时，终点也可能与离散结果不同。
+\end{itemize}
+
+\manualsection{zh}{11}{常见问题与故障排查}
+\begin{description}
+\item[MATLAB 找不到函数。] 从仓库根目录运行 \code{addpath('matlab/tools')} 和 \code{setup_ddpack('IncludeExamples',true)}。用 \code{which} 检查当前调用使用的文件。
+\item[CMake 找不到 Eigen。] 安装 Eigen，或将 \code{DDPACK_EIGEN_DIR} 指向含 \code{Eigen/Core} 的目录。编译时选 Release，并核对该生成器的可执行文件位置。
+\item[模型或维度错误。] 核对状态和目标的列向量维度、控制界元素数，以及所选算法的回调签名。用有限的代表性状态和控制进行导数检查，查看总状态及各失败项。
+\item[求解提前终止。] 先看终止原因、试探代价和已接受代价，再定位第一个验收失败的指标。核实目标可达性、单位、初始轨迹和时间离散方式。每次只改变一类建模或求解设置以观察影响。\code{QuickMode} 会将 MATLAB 的迭代预算限制在 30 次。
+\item[跨语言结果有差异。] 核对有效区间、代价约定和初始控制序列。在所选求解器允许的情况下向两种实现提供相同的初始输入。比较物理时间和有效控制时去掉末列对齐样本。
+\item[连续传播或避障距离与预期不同。] 分别检查局部积分和全时段连续传播结果。归档的热调节算例通过离散检查，但全时段连续传播的终端误差超出容差。对几何模型应检查节点连线距离及分段恒定输入下到障碍物边界的距离，连续距离下界仅适用于指定模型和几何条件。
+\item[输出路径已经存在。] 为本次运行选择新目录，避免覆盖旧记录。
+\end{description}
 
 \end{document}

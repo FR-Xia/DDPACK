@@ -30,7 +30,7 @@ classdef TestDocumentation < matlab.unittest.TestCase
             paths = string(fullfile({markdown.folder}, {markdown.name}));
             relativePaths = erase(paths, string(root) + string(filesep));
             generated = startsWith(replace(relativePaths, string(filesep), '/'), {'artifacts/','release/','release_audit/','build','audit/','reports/'});
-            approved = ["README.md","manual.md"];
+            approved = "README.md";
             testCase.verifyEqual(sort(relativePaths(~generated)), sort(approved));
         end
 
